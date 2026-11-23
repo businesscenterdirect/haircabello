@@ -9,7 +9,7 @@ const createAdmin = async () => {
         console.log('Connected to MongoDB...');
 
         const email = 'amanbsoftiatric@gmail.com';
-        const password = 'Password123'; 
+        const password = 'amanbsoftiatric@gmail.com'; 
         const fullName = 'Aman B';
 
         // Check if admin already exists

@@ -30,8 +30,32 @@ import memberRoutes from './routes/member.routes.js';
 
 const app = express();
 
-// Middleware
-app.use(morgan('combined'));
+// Logging Middleware
+if (process.env.APP_ENV === 'production') {
+    app.use(morgan('short'));
+} else {
+    morgan.token('local-time', () => new Date().toLocaleTimeString());
+    const devLogFormat = (tokens, req, res) => {
+        const status = res.statusCode;
+        const color = status >= 500 ? 31
+            : status >= 400 ? 33
+            : status >= 300 ? 36
+            : status >= 200 ? 32
+            : 0;
+
+        const time = `\x1b[90m[${tokens['local-time'](req, res)}]\x1b[0m`;
+        const method = `\x1b[1m${tokens.method(req, res)}\x1b[0m`;
+        const url = tokens.url(req, res);
+        const statusFormatted = `\x1b[${color}m${status}\x1b[0m`;
+        const responseTime = `\x1b[90m${tokens['response-time'](req, res)} ms\x1b[0m`;
+
+        return `${time} ${method} ${url} ${statusFormatted} - ${responseTime}`;
+    };
+
+    app.use(morgan(devLogFormat, {
+        skip: (req) => req.method === 'OPTIONS'
+    }));
+}
 
 const allowedOrigins = [
     'https://haircabello.vercel.app',
@@ -43,7 +67,25 @@ if (process.env.APP_ENV === 'development') {
 }
 
 app.use(cors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+        // Allow requests with no origin (like mobile apps, curl, or postman)
+        if (!origin) return callback(null, true);
+        
+        try {
+            const hostname = new URL(origin).hostname;
+            const isHaircabello = hostname === 'haircabello.com' || hostname.endsWith('.haircabello.com');
+            const isAllowed = allowedOrigins.includes(origin);
+
+            if (isHaircabello || isAllowed) {
+                callback(null, true);
+            } else {
+                console.warn(`CORS blocked for origin: ${origin}`);
+                callback(new Error('Not allowed by CORS'));
+            }
+        } catch (err) {
+            callback(new Error('Invalid origin'));
+        }
+    },
     credentials: true
 }));
 

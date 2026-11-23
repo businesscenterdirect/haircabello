@@ -98,18 +98,41 @@ export async function login(credentials: any) {
     return res.json();
 }
 
-export async function getMyProfile() {
-    const res = await fetch(`${API_BASE}/api/member/me`, {
-        credentials: 'include'
-    });
-    if (!res.ok) {
-        if (res.status === 401) logout();
-        throw new Error('Failed to fetch profile');
+let cachedProfilePromise: Promise<any> | null = null;
+let cachedProfileData: any = null;
+let profileCacheTimestamp = 0;
+
+export async function getMyProfile(force = false) {
+    const now = Date.now();
+    if (!force && cachedProfileData && now - profileCacheTimestamp < 3000) {
+        return cachedProfileData;
     }
-    return res.json();
+    if (!force && cachedProfilePromise) {
+        return cachedProfilePromise;
+    }
+    cachedProfilePromise = (async () => {
+        try {
+            const res = await fetch(`${API_BASE}/api/member/me`, {
+                credentials: 'include'
+            });
+            if (!res.ok) {
+                if (res.status === 401) logout();
+                throw new Error('Failed to fetch profile');
+            }
+            const data = await res.json();
+            cachedProfileData = data;
+            profileCacheTimestamp = Date.now();
+            return data;
+        } finally {
+            cachedProfilePromise = null;
+        }
+    })();
+    return cachedProfilePromise;
 }
 
 export async function logout() {
+    cachedProfileData = null;
+    cachedProfilePromise = null;
     try {
         await fetch(`${API_BASE}/api/auth/logout`, { method: 'POST', credentials: 'include' });
     } finally {

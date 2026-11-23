@@ -77,7 +77,7 @@ const Dashboard = () => {
             toast({ title: "Preferences Saved", description: "Your next order has been updated!" });
             
             // Refresh profile to show last updated timestamp if needed
-            const updatedProfile = await getMyProfile();
+            const updatedProfile = await getMyProfile(true);
             setProfile(updatedProfile);
         } catch (error: any) {
             toast({ title: "Error", description: error.message, variant: "destructive" });
