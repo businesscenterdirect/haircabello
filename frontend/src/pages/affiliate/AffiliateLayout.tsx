@@ -1,6 +1,7 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Droplets, LayoutDashboard, Users, DollarSign, Image, Settings, LogOut, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Sparkles, LayoutDashboard, Users, DollarSign, Image, Settings, LogOut, Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { affiliateGetMe, affiliateLogout } from "@/services/affiliateApi";
 
 const navItems = [
     { to: "/affiliate/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -12,22 +13,31 @@ const navItems = [
 
 export default function AffiliateLayout({ children }: { children: React.ReactNode }) {
     const location = useLocation();
-    const navigate = useNavigate();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+    useEffect(() => {
+        const handlePageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) {
+                affiliateGetMe().catch(() => {});
+            }
+        };
+        window.addEventListener('pageshow', handlePageShow);
+        return () => window.removeEventListener('pageshow', handlePageShow);
+    }, []);
+
     const handleLogout = () => {
-        localStorage.removeItem("affiliate_token");
-        localStorage.removeItem("affiliate_user");
-        navigate("/affiliate/login");
+        affiliateLogout();
     };
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
             {/* Mobile Header */}
             <header className="lg:hidden bg-slate-900 px-6 py-4 flex items-center justify-between sticky top-0 z-50">
-                <div className="flex items-center gap-2">
-                    <Droplets className="h-6 w-6 text-blue-400" />
-                    <span className="text-white font-bold text-sm">Leak Assure</span>
+                <div className="flex items-center gap-2.5">
+                    <div className="bg-blue-600 p-1.5 rounded-lg">
+                        <Sparkles className="h-5 w-5 text-white" />
+                    </div>
+                    <span className="text-white font-black tracking-tighter italic text-base">HairCabello</span>
                 </div>
                 {!isMenuOpen && (
                     <button
@@ -47,10 +57,12 @@ export default function AffiliateLayout({ children }: { children: React.ReactNod
                 ${isMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
             `}>
                 <div className="px-6 py-5 border-b border-slate-800 flex items-center justify-between lg:justify-start gap-2">
-                    <div className="flex items-center gap-2">
-                        <Droplets className="h-6 w-6 text-blue-400" />
+                    <div className="flex items-center gap-2.5">
+                        <div className="bg-blue-600 p-1.5 rounded-lg">
+                            <Sparkles className="h-5 w-5 text-white" />
+                        </div>
                         <div>
-                            <p className="text-white font-bold text-sm leading-tight">Leak Assure</p>
+                            <p className="text-white font-black tracking-tighter italic text-sm leading-tight">HairCabello</p>
                             <p className="text-slate-400 text-[11px]">Affiliate Portal</p>
                         </div>
                     </div>
@@ -70,8 +82,8 @@ export default function AffiliateLayout({ children }: { children: React.ReactNod
                                 to={to}
                                 onClick={() => setIsMenuOpen(false)}
                                 className={`flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-lg text-sm font-medium transition-all ${active
-                                        ? "bg-blue-600 text-white shadow-lg shadow-blue-900/20"
-                                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                                    ? "bg-blue-600 text-white shadow-lg shadow-blue-900/20"
+                                    : "text-slate-400 hover:text-white hover:bg-slate-800"
                                     }`}
                             >
                                 <Icon className="h-4 w-4 shrink-0" />

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertModal } from "@/components/ui/AlertModal";
+import { formatPrice, getHairOptionLabel, getPlanDisplayName } from "@/lib/catalog";
 
 const MemberDetail = () => {
     const { id } = useParams();
@@ -90,8 +91,16 @@ const MemberDetail = () => {
     if (loading) return <AdminLayout>Loading...</AdminLayout>;
     if (!member) return <AdminLayout>Member not found</AdminLayout>;
 
-    const isPremium = member.plan?.toLowerCase() === 'premium';
-    const planPrice = member.planPrice || (isPremium ? 49 : 29);
+    const PLAN_FALLBACK_PRICE: Record<string, number> = {
+        crown_care: 59.99,
+        lovely: 89,
+        premium: 125,
+        signature: 145,
+        essential: 150,
+        luxury: 350,
+    };
+    const planPrice = member.planPrice ?? PLAN_FALLBACK_PRICE[member.plan] ?? 0;
+    const isOneTime = member.purchaseType === 'one_time';
 
     return (
         <AdminLayout>
@@ -288,22 +297,28 @@ const MemberDetail = () => {
                             <h3 className="text-sm font-bold uppercase tracking-widest text-blue-400 mb-6">Plan Details</h3>
                             <div className="space-y-6">
                                 <div>
-                                    <h4 className="text-2xl font-bold capitalize mb-1">{member.plan} Plan</h4>
-                                    <p className="text-slate-400 text-xs">Hair Cabello Full Protection</p>
+                                    <h4 className="text-2xl font-bold mb-1">{getPlanDisplayName(member.plan)}</h4>
+                                    <p className="text-slate-400 text-xs">
+                                        {isOneTime ? 'One-Time Bundle Purchase' : 'Monthly HairBundle Subscription'}
+                                    </p>
                                 </div>
                                 <div className="space-y-4">
                                     <div className="flex justify-between items-center text-sm">
-                                        <span className="text-slate-500 font-medium">Monthly Cost</span>
-                                        <span className="font-bold text-lg">${planPrice}/mo</span>
+                                        <span className="text-slate-500 font-medium">
+                                            {isOneTime ? 'Order Total' : 'Monthly Cost'}
+                                        </span>
+                                        <span className="font-bold text-lg">
+                                            {formatPrice(planPrice)}{isOneTime ? ' (one-time)' : '/mo'}
+                                        </span>
                                     </div>
                                     <div className="flex justify-between items-center text-sm pt-4 border-t border-slate-800">
                                         <span className="text-slate-500 font-medium">Status</span>
                                         <span className={`font-bold capitalize ${member.subscriptionStatus === 'active' ? 'text-green-400' : 'text-red-400'}`}>
-                                            {member.subscriptionStatus}
+                                            {isOneTime && member.subscriptionStatus === 'active' ? 'Paid' : member.subscriptionStatus}
                                         </span>
                                     </div>
                                 </div>
-                                {member.subscriptionStatus === 'active' && (
+                                {!isOneTime && member.subscriptionStatus === 'active' && (
                                     <button
                                         onClick={handleCancelClick}
                                         className="w-full py-3 rounded-xl bg-red-600 text-white text-xs font-bold uppercase tracking-widest hover:bg-red-700 transition-all shadow-lg shadow-red-900/40"
@@ -316,17 +331,29 @@ const MemberDetail = () => {
 
                         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                                <Clock className="h-4 w-4 text-blue-500" /> Coverage Status
+                                <Clock className="h-4 w-4 text-blue-500" /> Bundle & Hair Selection
                             </p>
-                            <div className="space-y-4">
-                                <div className="p-4 rounded-xl bg-blue-50 border border-blue-100">
-                                    <p className="text-xs text-blue-800 font-medium leading-relaxed">
-                                        Waiting period ends on <span className="font-bold">{new Date(member.waitingPeriodEnd).toLocaleDateString()}</span>.
+                            <div className="space-y-3 text-sm">
+                                <div>
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Hair Option</p>
+                                    <p className="font-semibold text-slate-800 mt-0.5">
+                                        {getHairOptionLabel(member.hairOption, member.hairLength, member.hairType)}
                                     </p>
                                 </div>
-                                <p className="text-xs text-slate-500 leading-relaxed italic">
-                                    Sudden plumbing leaks are covered after the initial 30-day enrollment period.
-                                </p>
+                                {Array.isArray(member.selectedGifts) && member.selectedGifts.length > 0 && (
+                                    <div>
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Crownings</p>
+                                        <p className="text-xs text-slate-600 mt-0.5">{member.selectedGifts.join(', ')}</p>
+                                    </div>
+                                )}
+                                {!isOneTime && member.nextBillingDate && (
+                                    <div>
+                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Next Billing Date</p>
+                                        <p className="text-xs font-semibold text-slate-700 mt-0.5">
+                                            {new Date(member.nextBillingDate).toLocaleDateString()}
+                                        </p>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

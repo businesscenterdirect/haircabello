@@ -1,58 +1,11 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'your_fallback_secret_key';
+import { getAuthCookieOptions, signAuthToken } from '../middleware/roleAuth.middleware.js';
 
 export const register = async (req, res) => {
-    try {
-        const { email, password, fullName, phone, serviceAddress, plan } = req.body;
-
-        // Check if user already exists
-        const existingUser = await User.findOne({ email });
-        if (existingUser && existingUser.password) {
-            return res.status(400).json({ error: 'User already exists' });
-        }
-
-        // Hash password
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        let user;
-        if (existingUser) {
-            // Update existing record (e.g. from Stripe checkout)
-            existingUser.password = hashedPassword;
-            user = await existingUser.save();
-        } else {
-            // Create new record
-            user = new User({
-                email,
-                password: hashedPassword,
-                fullName,
-                phone,
-                serviceAddress,
-                plan,
-                subscriptionStatus: 'pending'
-            });
-            await user.save();
-        }
-
-        // Generate token with role
-        const token = jwt.sign({ id: user._id, email: user.email, role: user.role || 'member' }, JWT_SECRET, { expiresIn: '7d' });
-
-        const isProd = process.env.NODE_ENV === 'production';
-        // Set cookie
-        res.cookie('token', token, {
-            httpOnly: true,
-            secure: isProd,
-            sameSite: isProd ? 'None' : 'Lax',
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        });
-
-        res.status(201).json({ user: { id: user._id, email: user.email, fullName: user.fullName, role: user.role || 'member' } });
-    } catch (error) {
-        console.error('Registration error:', error);
-        res.status(500).json({ error: 'Internal server error' });
-    }
+    return res.status(403).json({
+        error: 'Direct registration is disabled. Please sign up through subscription checkout.'
+    });
 };
 
 export const login = async (req, res) => {
@@ -65,7 +18,7 @@ export const login = async (req, res) => {
             return res.status(401).json({ error: 'Invalid email or password' });
         }
 
-        // Prevent admin login through member portal
+        // Prevent non-member login through member portal
         if (user.role !== 'member') {
             return res.status(403).json({
                 error: 'Access denied. Admin users must use the admin portal.'
@@ -85,14 +38,11 @@ export const login = async (req, res) => {
             return res.status(401).json({ error: 'Invalid email or password' });
         }
 
-        const token = jwt.sign({ id: user._id, email: user.email, role: user.role || 'member' }, JWT_SECRET, { expiresIn: '7d' });
+        const token = signAuthToken({ id: user._id, email: user.email, role: 'member' });
 
-        const isProd = process.env.NODE_ENV === 'production';
         // Set cookie
         res.cookie('token', token, {
-            httpOnly: true,
-            secure: isProd,
-            sameSite: isProd ? 'None' : 'Lax',
+            ...getAuthCookieOptions(),
             maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
         });
 
@@ -101,7 +51,7 @@ export const login = async (req, res) => {
                 id: user._id,
                 email: user.email,
                 fullName: user.fullName,
-                role: user.role || 'member',
+                role: 'member',
                 forcePasswordChange: user.forcePasswordChange
             }
         });
@@ -119,10 +69,13 @@ export const updatePassword = async (req, res) => {
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
-        await User.findByIdAndUpdate(req.user.id, {
-            password: hashedPassword,
-            forcePasswordChange: false
-        });
+        await User.findOneAndUpdate(
+            { _id: req.user.id, role: 'member' },
+            {
+                password: hashedPassword,
+                forcePasswordChange: false
+            }
+        );
 
         res.json({ message: 'Password updated successfully' });
     } catch (error) {

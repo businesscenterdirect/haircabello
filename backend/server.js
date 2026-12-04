@@ -129,15 +129,15 @@ const connectDB = async () => {
 connectDB();
 // -----------------------------------------------------------
 
-import adminAuth from './middleware/adminAuth.middleware.js';
+import { adminAuth } from './middleware/roleAuth.middleware.js';
 
 // Routes
 app.use('/api/signup', signupRoutes);
-app.use('/api/admin', adminAuthRoutes); // Public admin login
+app.use('/api/admin', adminAuthRoutes); // Public admin login/logout
 app.use('/api/admin/ph3', adminAuth, phase3AdminRoutes); // Protected Admin Dash Stats
 app.use('/api/members', adminAuth, memberRoutes); // Protected Admin Members CRUD
 app.use('/api/auth', authRoutes);
-app.use('/api/member', memberPortalRoutes);
+app.use('/api/member', memberPortalRoutes); // Protected Member Portal (auth applied at router level)
 
 // Base Route for testing
 app.get('/', (req, res) => {

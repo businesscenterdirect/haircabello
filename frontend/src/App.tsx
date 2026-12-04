@@ -24,10 +24,18 @@ import MemberSettings from "./pages/member/Settings";
 import ChangePassword from "./pages/member/ChangePassword";
 import { Affiliates as AdminAffiliates, Settings as AdminSettings } from "./pages/admin/Placeholders";
 
+const getStoredUser = (key: string) => {
+  try {
+    return JSON.parse(localStorage.getItem(key) || '{}');
+  } catch {
+    return {};
+  }
+};
+
 // Auth Guard Component
 const ProtectedRoute = ({ children, requiredRole }: { children: React.ReactNode, requiredRole?: 'admin' | 'member' }) => {
-  const adminUser = JSON.parse(localStorage.getItem('admin_user') || '{}');
-  const memberUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const adminUser = getStoredUser('admin_user');
+  const memberUser = getStoredUser('user');
 
   if (requiredRole === 'admin') {
     if (!adminUser.id || adminUser.role !== 'admin') return <Navigate to="/admin/login" replace />;
@@ -35,13 +43,7 @@ const ProtectedRoute = ({ children, requiredRole }: { children: React.ReactNode,
   }
 
   if (requiredRole === 'member') {
-    // Admins are allowed to view member routes as well
-    if (!memberUser.id && !adminUser.id) return <Navigate to="/login" replace />;
-
-    const currentUser = adminUser.id ? adminUser : memberUser;
-    // Basic check to ensure at least one valid session is active
-    if (!currentUser.role) return <Navigate to="/login" replace />;
-
+    if (!memberUser.id || memberUser.role !== 'member') return <Navigate to="/login" replace />;
     return <>{children}</>;
   }
 
@@ -50,8 +52,8 @@ const ProtectedRoute = ({ children, requiredRole }: { children: React.ReactNode,
 
 // Affiliate Auth Guard
 const AffiliateProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const affiliateUser = JSON.parse(localStorage.getItem('affiliate_user') || '{}');
-  if (!affiliateUser.id) return <Navigate to="/affiliate/login" replace />;
+  const affiliateUser = getStoredUser('affiliate_user');
+  if (!affiliateUser.id || affiliateUser.role !== 'affiliate') return <Navigate to="/affiliate/login" replace />;
   return <>{children}</>;
 };
 

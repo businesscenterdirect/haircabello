@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MemberLayout from "./MemberLayout";
-import { getMyProfile, memberCancelSelf } from "@/services/api";
+import { getMyProfile, memberCancelSelf, createBillingPortal } from "@/services/api";
 import {
     User,
     ShieldOff,
@@ -11,10 +11,12 @@ import {
     Scissors,
     Lock,
     ArrowRight,
-    Sparkles
+    Sparkles,
+    ExternalLink
 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertModal } from "@/components/ui/AlertModal";
+import { formatPrice, getHairOptionLabel, getPlanDisplayName } from "@/lib/catalog";
 
 const Settings = () => {
     const navigate = useNavigate();
@@ -53,17 +55,39 @@ const Settings = () => {
         setIsCancelModalOpen(true);
     };
 
-    const PLAN_PRICES: Record<string, number> = { essential: 150, premium: 250, luxury: 350 };
+    const handleManageMembership = async () => {
+        try {
+            const { url } = await createBillingPortal();
+            window.location.href = url;
+        } catch (error: any) {
+            toast.error(error?.message || "Failed to open membership portal.");
+        }
+    };
+
+    const PLAN_PRICES: Record<string, number> = {
+        crown_care: 59.99,
+        lovely: 89,
+        premium: 125,
+        signature: 145,
+        essential: 150,
+        luxury: 350,
+    };
 
     if (loading) return <MemberLayout><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mt-20"></div></MemberLayout>;
     if (!profile) return <MemberLayout>Not found</MemberLayout>;
+
+    const isOneTime = profile.purchaseType === 'one_time';
 
     return (
         <MemberLayout>
             <div className="max-w-4xl mx-auto space-y-8 lg:space-y-12 pb-20 selection:bg-blue-100">
                 <header>
                     <h1 className="text-3xl font-black text-slate-900 tracking-tighter italic">Account Settings</h1>
-                    <p className="text-sm text-slate-500 mt-1 font-medium">Manage your personal information and subscription preferences.</p>
+                    <p className="text-sm text-slate-500 mt-1 font-medium">
+                        {isOneTime
+                            ? "Manage your personal information and order details."
+                            : "Manage your personal information and subscription preferences."}
+                    </p>
                 </header>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
@@ -102,17 +126,19 @@ const Settings = () => {
                                 <h3 className="font-black text-lg tracking-tight">Hair Profile</h3>
                             </div>
                             <div className="p-8 grid grid-cols-1 sm:grid-cols-2 gap-8">
-                                <div className="space-y-1">
-                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Default Length</p>
-                                    <p className="text-md font-bold text-slate-800 bg-slate-50 p-3 rounded-xl border border-slate-100">{profile.hairLength}"</p>
-                                </div>
-                                <div className="space-y-1">
-                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Default Type</p>
-                                    <p className="text-md font-bold text-slate-800 bg-slate-50 p-3 rounded-xl border border-slate-100 capitalize">{profile.hairType?.replace('-', ' ')}</p>
+                                <div className="space-y-1 sm:col-span-2">
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Default Selection</p>
+                                    <p className="text-md font-bold text-slate-800 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                        {getHairOptionLabel(profile.hairOption, profile.hairLength, profile.hairType)}
+                                    </p>
                                 </div>
                             </div>
                             <div className="px-8 pb-8">
-                                <p className="text-[10px] text-slate-400 font-bold italic">To update these defaults, use the Dashboard preferences for your next order.</p>
+                                <p className="text-[10px] text-slate-400 font-bold italic">
+                                    {isOneTime
+                                        ? "This reflects the hair profile from your one-time order."
+                                        : "To update these defaults, use the Dashboard preferences for your next order."}
+                                </p>
                             </div>
                         </section>
 
@@ -149,24 +175,38 @@ const Settings = () => {
                             <div className="relative z-10">
                                 <div className="flex items-center gap-2 text-blue-400 font-black text-[10px] uppercase tracking-[0.2em] mb-6">
                                     <CreditCard className="h-4 w-4" />
-                                    Current Plan
+                                    {isOneTime ? 'Order Plan' : 'Current Plan'}
                                 </div>
-                                <h3 className="text-3xl font-black mb-1 capitalize tracking-tighter italic">{profile.plan}</h3>
-                                <p className="text-slate-400 text-sm font-bold mb-8 tracking-tight">${PLAN_PRICES[profile.plan] || 0} / month</p>
+                                <h3 className="text-3xl font-black mb-1 tracking-tighter italic">{getPlanDisplayName(profile.plan)}</h3>
+                                <p className="text-slate-400 text-sm font-bold mb-8 tracking-tight">
+                                    {formatPrice(profile.planPrice ?? PLAN_PRICES[profile.plan] ?? 0)}
+                                    {isOneTime ? ' (one-time)' : ' / month'}
+                                </p>
 
                                 <div className="space-y-4">
                                     <div className="flex justify-between text-[10px] font-black uppercase tracking-widest py-4 border-t border-white/10">
                                         <span className="text-slate-500">Status</span>
                                         <span className={`flex items-center gap-2 ${profile.subscriptionStatus === 'active' ? 'text-green-400' : 'text-red-400'}`}>
                                             <div className={`h-1.5 w-1.5 rounded-full ${profile.subscriptionStatus === 'active' ? 'bg-green-400' : 'bg-red-400'}`} />
-                                            {profile.subscriptionStatus}
+                                            {isOneTime && profile.subscriptionStatus === 'active' ? 'Paid' : profile.subscriptionStatus}
                                         </span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        {profile.subscriptionStatus !== 'canceled' && (
+                        {!isOneTime && (
+                            <button
+                                onClick={handleManageMembership}
+                                className="w-full flex items-center justify-center gap-3 h-14 text-slate-800 font-black text-[10px] uppercase tracking-[0.2em] bg-white hover:bg-slate-50 rounded-2xl transition-all border border-slate-200 shadow-sm"
+                            >
+                                <CreditCard className="h-5 w-5 text-blue-600" />
+                                Manage my membership
+                                <ExternalLink className="h-3.5 w-3.5 opacity-60" />
+                            </button>
+                        )}
+
+                        {!isOneTime && profile.subscriptionStatus !== 'canceled' && (
                             <button
                                 onClick={handleCancelClick}
                                 className="w-full flex items-center justify-center gap-3 h-14 text-red-500 font-black text-[10px] uppercase tracking-[0.2em] bg-red-50 hover:bg-red-100 rounded-2xl transition-all border border-red-100"

@@ -2,12 +2,15 @@ import express from 'express';
 const router = express.Router();
 import memberController from '../controllers/member.controller.js';
 import stripeController from '../controllers/stripe.controller.js';
-import auth from '../middleware/auth.middleware.js';
+import { memberAuth } from '../middleware/roleAuth.middleware.js';
 
-router.get('/me', auth, memberController.getMe);
-router.patch('/next-order', auth, memberController.updateNextOrderPreferences);
-router.post('/cancel', auth, memberController.memberCancelSubscription);
-router.post('/billing-portal', auth, stripeController.createBillingPortal);
+// All /api/member/* routes require member role
+router.use(memberAuth);
+
+router.get('/me', memberController.getMe);
+router.patch('/next-order', memberController.updateNextOrderPreferences);
+router.post('/cancel', memberController.memberCancelSubscription);
+router.post('/billing-portal', stripeController.createBillingPortal);
 
 export default router;
 

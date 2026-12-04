@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { CheckCircle2, Sparkles, ArrowRight, Package, ShoppingBag, Calendar } from "lucide-react";
 import { getSessionDetails, SessionDetails } from "@/services/api";
+import { formatPrice, getHairOptionLabel, getPlanDisplayName } from "@/lib/catalog";
 
 const Success = () => {
     const [searchParams] = useSearchParams();
@@ -26,9 +27,9 @@ const Success = () => {
             try {
                 const data = await getSessionDetails(sessionId);
                 console.log("Session details fetched:", data);
-                
-                // If the user has a nextBillingDate, it means the webhook has processed
-                if (data.nextBillingDate) {
+
+                // Stop polling once webhook/inline activation completes
+                if (data.subscriptionStatus === 'active' || data.nextBillingDate) {
                     setDetails(data);
                     setLoading(false);
                     if (pollInterval) clearInterval(pollInterval);
@@ -109,12 +110,14 @@ const Success = () => {
                                     <p className="text-slate-900 font-black tracking-tight">{details.name}</p>
                                 </div>
                                 <div className="space-y-1 text-right">
-                                    <p className="text-slate-400 text-[10px] uppercase font-black tracking-widest">Plan</p>
-                                    <p className="text-slate-900 font-black tracking-tight capitalize">{details.plan} Bundle</p>
+                                    <p className="text-slate-400 text-[10px] uppercase font-black tracking-widest">Package</p>
+                                    <p className="text-slate-900 font-black tracking-tight">{getPlanDisplayName(details.plan)}</p>
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-slate-400 text-[10px] uppercase font-black tracking-widest">Pricing</p>
-                                    <p className="text-slate-900 font-black tracking-tight">${details.price}/month</p>
+                                    <p className="text-slate-900 font-black tracking-tight">
+                                        {formatPrice(details.price)}{details.purchaseType === 'monthly' ? '/month' : ' (one-time)'}
+                                    </p>
                                 </div>
                                 <div className="space-y-1 text-right">
                                     <p className="text-slate-400 text-[10px] uppercase font-black tracking-widest">Active Since</p>
@@ -134,8 +137,10 @@ const Success = () => {
                                             <ShoppingBag className="h-4 w-4 text-slate-400" />
                                         </div>
                                         <div>
-                                            <p className="text-sm font-black text-slate-800">{details.hairLength}" {details.hairType?.replace('-', ' ')}</p>
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase">Premium Virgin Bundle</p>
+                                            <p className="text-sm font-black text-slate-800">
+                                                {getHairOptionLabel(details.hairOption, details.hairLength, details.hairType)}
+                                            </p>
+                                            <p className="text-[10px] font-bold text-slate-400 uppercase">{getPlanDisplayName(details.plan)}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -154,9 +159,13 @@ const Success = () => {
                             <div className="flex items-center gap-4 p-4 rounded-xl border border-blue-100 bg-blue-50/30">
                                 <Calendar className="h-6 w-6 text-blue-600" />
                                 <div>
-                                    <p className="text-[10px] font-black text-blue-900 uppercase tracking-widest">Next Billing Date</p>
+                                    <p className="text-[10px] font-black text-blue-900 uppercase tracking-widest">
+                                        {details.purchaseType === 'monthly' ? 'Next Billing Date' : 'Billing Type'}
+                                    </p>
                                     <p className="text-sm font-black text-slate-900">
-                                        {details.nextBillingDate ? new Date(details.nextBillingDate).toLocaleDateString() : 'N/A'}
+                                        {details.purchaseType === 'monthly'
+                                            ? (details.nextBillingDate ? new Date(details.nextBillingDate).toLocaleDateString() : 'N/A')
+                                            : 'One-Time Purchase (No recurring billing)'}
                                     </p>
                                 </div>
                             </div>

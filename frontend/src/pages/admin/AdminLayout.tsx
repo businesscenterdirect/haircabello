@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState, useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import {
     Users,
@@ -10,6 +10,7 @@ import {
     Briefcase,
 } from "lucide-react";
 import { ResponsiveSidebar } from "@/components/ResponsiveSidebar";
+import { adminLogout, getAdminMe } from "@/services/api";
 
 interface AdminLayoutProps {
     children: ReactNode;
@@ -17,6 +18,36 @@ interface AdminLayoutProps {
 
 const AdminLayout = ({ children }: AdminLayoutProps) => {
     const location = useLocation();
+    const [verified, setVerified] = useState(false);
+    const [adminProfile, setAdminProfile] = useState<{ fullName?: string; email?: string } | null>(null);
+
+    const verifySession = useCallback(async () => {
+        try {
+            const raw = localStorage.getItem('admin_user');
+            const parsed = raw ? JSON.parse(raw) : {};
+            if (!parsed?.id || parsed?.role !== 'admin') {
+                adminLogout();
+                return;
+            }
+            const me = await getAdminMe();
+            setAdminProfile(me);
+            setVerified(true);
+        } catch {
+            setVerified(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        verifySession();
+        const handlePageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) {
+                setVerified(false);
+                verifySession();
+            }
+        };
+        window.addEventListener('pageshow', handlePageShow);
+        return () => window.removeEventListener('pageshow', handlePageShow);
+    }, [verifySession]);
 
     const menuItems = [
         { title: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
@@ -31,10 +62,20 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     const currentTitle = menuItems.find(i => i.path === location.pathname)?.title || "Admin";
 
     const handleLogout = () => {
-        localStorage.removeItem('admin_token');
-        localStorage.removeItem('admin_user');
-        window.location.href = '/admin/login';
+        adminLogout();
     };
+
+    if (!verified) {
+        return (
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            </div>
+        );
+    }
+
+    const displayName = adminProfile?.fullName || "Admin User";
+    const displayEmail = adminProfile?.email || "";
+    const initials = displayName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || "AD";
 
     return (
         <div className="flex h-screen bg-slate-50 overflow-hidden">
@@ -42,9 +83,9 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                 items={menuItems}
                 theme="dark"
                 user={{
-                    name: "Admin User",
-                    email: "admin@leakassure.com",
-                    initials: "AD"
+                    name: displayName,
+                    email: displayEmail,
+                    initials
                 }}
                 onLogout={handleLogout}
             />

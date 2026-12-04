@@ -21,15 +21,24 @@ const UserSchema = new mongoose.Schema({
     plan: {
         type: String,
         required: true,
-        enum: ['essential', 'premium', 'luxury'],
+        enum: ['crown_care', 'lovely', 'premium', 'signature', 'essential', 'luxury'],
+    },
+    purchaseType: {
+        type: String,
+        enum: ['monthly', 'one_time'],
+        default: 'monthly',
+    },
+    hairOption: {
+        type: String,
+        enum: ['none', 'body_wave_24', 'curly_26', 'straight_22', 'straight_28'],
     },
     hairLength: {
         type: String,
-        enum: ['16', '18', '22'],
+        enum: ['none', '16', '18', '22', '24', '26', '28'],
     },
     hairType: {
         type: String,
-        enum: ['body-wave', 'straight', 'curly'],
+        enum: ['none', 'body-wave', 'straight', 'curly'],
     },
     selectedGifts: [{
         type: String,
@@ -79,6 +88,7 @@ const UserSchema = new mongoose.Schema({
         type: Date,
     },
     nextOrderPreferences: {
+        hairOption: String,
         hairLength: String,
         hairType: String,
         gifts: [String],

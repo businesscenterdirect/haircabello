@@ -1,9 +1,7 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import Affiliate from '../models/Affiliate.js';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'your_fallback_secret_key';
+import { getAuthCookieOptions, signAuthToken } from '../middleware/roleAuth.middleware.js';
 
 const signupSchema = z.object({
     name: z.string().min(1, 'Name is required'),
@@ -20,15 +18,22 @@ export const affiliateSignup = async (req, res) => {
     }
 
     const { name, email, password, paypalEmail, zelleInfo } = result.data;
+    const normalizedEmail = email.trim().toLowerCase();
 
     try {
-        const existing = await Affiliate.findOne({ email });
+        const existing = await Affiliate.findOne({ email: normalizedEmail });
         if (existing) {
             return res.status(400).json({ error: 'An account with this email already exists.' });
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
-        const affiliate = new Affiliate({ name, email, password: hashedPassword, paypalEmail, zelleInfo });
+        const affiliate = new Affiliate({
+            name,
+            email: normalizedEmail,
+            password: hashedPassword,
+            paypalEmail,
+            zelleInfo,
+        });
         await affiliate.save();
 
         return res.status(201).json({
@@ -47,10 +52,14 @@ export const affiliateLogin = async (req, res) => {
         return res.status(400).json({ error: 'Email and password are required.' });
     }
 
+    const normalizedEmail = String(email).trim().toLowerCase();
+
     try {
-        const affiliate = await Affiliate.findOne({ email: email.toLowerCase() });
+        const affiliate = await Affiliate.findOne({ email: normalizedEmail });
         if (!affiliate) {
-            return res.status(401).json({ error: 'Invalid credentials.' });
+            return res.status(403).json({
+                error: 'No registered affiliate account found for this email. Please apply as an affiliate first.'
+            });
         }
 
         const isMatch = await bcrypt.compare(password, affiliate.password);
@@ -66,18 +75,15 @@ export const affiliateLogin = async (req, res) => {
             });
         }
 
-        const token = jwt.sign(
-            { id: affiliate._id, email: affiliate.email, role: 'affiliate' },
-            JWT_SECRET,
-            { expiresIn: '7d' }
-        );
+        const token = signAuthToken({
+            id: affiliate._id,
+            email: affiliate.email,
+            role: 'affiliate',
+        });
 
-        const isProd = process.env.NODE_ENV === 'production';
         // Set cookie
         res.cookie('affiliate_token', token, {
-            httpOnly: true,
-            secure: isProd,
-            sameSite: isProd ? 'None' : 'Lax',
+            ...getAuthCookieOptions(),
             maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
         });
 
@@ -86,6 +92,7 @@ export const affiliateLogin = async (req, res) => {
                 id: affiliate._id,
                 name: affiliate.name,
                 email: affiliate.email,
+                role: 'affiliate',
                 status: affiliate.status,
                 referralCode: affiliate.referralCode,
             }

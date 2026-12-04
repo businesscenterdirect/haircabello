@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { adminLogin } from "@/services/api";
-import { Shield, Mail, Lock, ChevronRight, Sparkle } from "lucide-react";
+import { Mail, Lock, ChevronRight, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 const AdminLogin = () => {
@@ -30,10 +30,10 @@ const AdminLogin = () => {
             <div className="max-w-md w-full">
                 <div className="text-center mb-10 text-white">
                     <div className="inline-flex items-center justify-center p-4 bg-slate-800 rounded-3xl shadow-2xl shadow-blue-500/10 mb-6 border border-slate-700">
-                        <Sparkle className="h-10 w-10 text-blue-400" />
+                        <Sparkles className="h-10 w-10 text-blue-400" />
                     </div>
                     <h1 className="text-3xl font-bold">Admin Login</h1>
-                    <p className="text-slate-400 mt-2 italic text-sm">Hair Cabello Control Panel</p>
+                    <p className="text-slate-400 mt-2 italic text-sm">HairCabello Control Panel</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="bg-slate-800 rounded-3xl border border-slate-700 p-10 shadow-2xl shadow-black/50 space-y-8">
@@ -45,7 +45,7 @@ const AdminLogin = () => {
                                 <input
                                     type="email"
                                     className="w-full h-14 bg-slate-900 border border-slate-700 rounded-2xl pl-12 pr-4 text-white font-medium focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all"
-                                    placeholder="admin@leakassure.com"
+                                    placeholder="admin@haircabello.com"
                                     value={formData.email}
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                     required

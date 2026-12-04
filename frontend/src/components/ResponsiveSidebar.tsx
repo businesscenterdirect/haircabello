@@ -6,8 +6,7 @@ import {
     Menu,
     X,
     LogOut,
-    Droplets,
-    Sparkle
+    Sparkles
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -142,8 +141,10 @@ export const ResponsiveSidebar = ({
                     <div className="flex items-center gap-3 overflow-hidden">
                         {logo || (
                             <>
-                                <Sparkle className="h-8 w-8 text-blue-500 flex-shrink-0" />
-                                {!isCollapsed && <span className="text-xl font-bold tracking-tight truncate">Hair Cabello</span>}
+                                <div className="bg-blue-600 p-1.5 rounded-lg flex-shrink-0">
+                                    <Sparkles className="h-5 w-5 text-white" />
+                                </div>
+                                {!isCollapsed && <span className="text-xl font-black tracking-tighter italic truncate">HairCabello</span>}
                             </>
                         )}
                     </div>

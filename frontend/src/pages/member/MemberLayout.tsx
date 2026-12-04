@@ -8,7 +8,8 @@ import {
     Sparkles
 } from "lucide-react";
 import { ResponsiveSidebar } from "@/components/ResponsiveSidebar";
-import { getMyProfile } from "@/services/api";
+import { getMyProfile, logout } from "@/services/api";
+import { getPlanDisplayName } from "@/lib/catalog";
 
 interface MemberLayoutProps {
     children: ReactNode;
@@ -21,13 +22,20 @@ const MemberLayout = ({ children }: MemberLayoutProps) => {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const data = await getMyProfile();
+                const data = await getMyProfile(true);
                 setProfile(data);
             } catch (error) {
                 console.error("Error fetching profile:", error);
             }
         };
         fetchProfile();
+        const handlePageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) {
+                fetchProfile();
+            }
+        };
+        window.addEventListener('pageshow', handlePageShow);
+        return () => window.removeEventListener('pageshow', handlePageShow);
     }, []);
 
     const menuItems = [
@@ -38,16 +46,16 @@ const MemberLayout = ({ children }: MemberLayoutProps) => {
     const currentTitle = menuItems.find(i => i.path === location.pathname)?.title || "Member Portal";
 
     const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        window.location.href = '/login';
+        logout();
     };
 
     const StatusCard = () => (
         <div className="bg-slate-900 rounded-2xl p-4 text-white relative overflow-hidden mb-2 shadow-xl shadow-blue-900/20">
             <Sparkles className="h-12 w-12 text-blue-500/20 absolute -right-2 -bottom-2" />
             <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1">Hair Portfolio</p>
-            <p className="text-sm font-black italic tracking-tighter">Premium Member</p>
+            <p className="text-sm font-black italic tracking-tighter">
+                {profile?.plan ? getPlanDisplayName(profile.plan) : "Member Portal"}
+            </p>
         </div>
     );
 

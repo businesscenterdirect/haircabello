@@ -1,18 +1,45 @@
+import type { HairOptionKey, PlanKey, PurchaseType } from '@/lib/catalog';
+
 const API_BASE = import.meta.env.VITE_API_URL || 'https://haircabello-production.up.railway.app';
 
 export interface SignupPayload {
     fullName: string;
     email: string;
     phone: string;
-    plan: 'essential' | 'premium' | 'luxury';
-    hairLength: '16' | '18' | '22';
-    hairType: 'body-wave' | 'straight' | 'curly';
+    plan: PlanKey;
+    purchaseType: PurchaseType;
+    hairOption: HairOptionKey;
     selectedGifts: string[];
     password?: string;
 }
 
 export interface SignupResponse {
     url: string;
+}
+
+let isLoggingOut = false;
+let isAdminLoggingOut = false;
+
+async function parseResponseOrThrow(
+    res: Response,
+    fallbackMessage: string,
+    onUnauthorized?: () => Promise<void> | void
+) {
+    if (!res.ok) {
+        if ((res.status === 401 || res.status === 403) && onUnauthorized) {
+            await onUnauthorized();
+        }
+        const errorData = await res.json().catch(() => ({}));
+        const detailMessages = errorData.details && typeof errorData.details === 'object'
+            ? Object.values(errorData.details).flat().filter(Boolean)
+            : [];
+        const message = detailMessages.length > 0
+            ? String(detailMessages[0])
+            : (errorData.error || fallbackMessage);
+        throw new Error(message);
+    }
+
+    return res.json();
 }
 
 export async function startSignup(payload: SignupPayload): Promise<SignupResponse> {
@@ -23,23 +50,21 @@ export async function startSignup(payload: SignupPayload): Promise<SignupRespons
         credentials: 'include'
     });
 
-    if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to start signup');
-    }
-
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to start signup');
 }
 
 export interface SessionDetails {
     name: string;
     email: string;
     plan: string;
+    purchaseType: PurchaseType;
+    subscriptionStatus: string;
     price: number;
-    hairLength: string;
-    hairType: string;
+    hairOption?: string;
+    hairLength?: string;
+    hairType?: string;
     selectedGifts: string[];
-    nextBillingDate: string;
+    nextBillingDate: string | null;
 }
 
 export async function getSessionDetails(sessionId: string): Promise<SessionDetails> {
@@ -47,15 +72,10 @@ export async function getSessionDetails(sessionId: string): Promise<SessionDetai
         credentials: 'include'
     });
 
-    if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to fetch session details');
-    }
-
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to fetch session details');
 }
 
-export async function updateNextOrderPreferences(data: { hairLength?: string, hairType?: string, gifts?: string[] }) {
+export async function updateNextOrderPreferences(data: { hairOption?: string, hairLength?: string, hairType?: string, gifts?: string[] }) {
     const res = await fetch(`${API_BASE}/api/member/next-order`, {
         method: 'PATCH',
         headers: {
@@ -64,11 +84,7 @@ export async function updateNextOrderPreferences(data: { hairLength?: string, ha
         body: JSON.stringify(data),
         credentials: 'include'
     });
-    if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.error || 'Failed to update preferences');
-    }
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to update preferences', logout);
 }
 
 export async function createBillingPortal(): Promise<{ url: string }> {
@@ -76,11 +92,7 @@ export async function createBillingPortal(): Promise<{ url: string }> {
         method: 'POST',
         credentials: 'include'
     });
-    if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.error || 'Failed to create billing portal');
-    }
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to create billing portal', logout);
 }
 
 // Auth
@@ -91,11 +103,7 @@ export async function login(credentials: any) {
         body: JSON.stringify(credentials),
         credentials: 'include'
     });
-    if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.error || 'Login failed');
-    }
-    return res.json();
+    return parseResponseOrThrow(res, 'Login failed');
 }
 
 let cachedProfilePromise: Promise<any> | null = null;
@@ -115,11 +123,7 @@ export async function getMyProfile(force = false) {
             const res = await fetch(`${API_BASE}/api/member/me`, {
                 credentials: 'include'
             });
-            if (!res.ok) {
-                if (res.status === 401) logout();
-                throw new Error('Failed to fetch profile');
-            }
-            const data = await res.json();
+            const data = await parseResponseOrThrow(res, 'Failed to fetch profile', logout);
             cachedProfileData = data;
             profileCacheTimestamp = Date.now();
             return data;
@@ -131,24 +135,32 @@ export async function getMyProfile(force = false) {
 }
 
 export async function logout() {
+    if (isLoggingOut) return;
+    isLoggingOut = true;
     cachedProfileData = null;
     cachedProfilePromise = null;
     try {
         await fetch(`${API_BASE}/api/auth/logout`, { method: 'POST', credentials: 'include' });
+    } catch {
+        // Ignore network errors while clearing client session
     } finally {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-        window.location.href = '/login';
+        window.location.replace('/login');
     }
 }
 
 export async function adminLogout() {
+    if (isAdminLoggingOut) return;
+    isAdminLoggingOut = true;
     try {
         await fetch(`${API_BASE}/api/admin/logout`, { method: 'POST', credentials: 'include' });
+    } catch {
+        // Ignore network errors while clearing client session
     } finally {
         localStorage.removeItem('admin_token');
         localStorage.removeItem('admin_user');
-        window.location.href = '/admin/login';
+        window.location.replace('/admin/login');
     }
 }
 
@@ -157,8 +169,7 @@ export async function memberCancelSelf() {
         method: 'POST',
         credentials: 'include'
     });
-    if (!res.ok) throw new Error('Failed to cancel subscription');
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to cancel subscription', logout);
 }
 
 export const changePassword = async (newPassword: string): Promise<{ message: string }> => {
@@ -171,12 +182,7 @@ export const changePassword = async (newPassword: string): Promise<{ message: st
         credentials: 'include'
     });
 
-    if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to update password');
-    }
-
-    return response.json();
+    return parseResponseOrThrow(response, 'Failed to update password', logout);
 };
 
 // Admin
@@ -187,41 +193,36 @@ export async function adminLogin(credentials: any) {
         body: JSON.stringify(credentials),
         credentials: 'include'
     });
-    if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.error || 'Admin login failed');
-    }
-    return res.json();
+    return parseResponseOrThrow(res, 'Admin login failed');
+}
+
+export async function getAdminMe() {
+    const res = await fetch(`${API_BASE}/api/admin/me`, {
+        cache: 'no-store',
+        credentials: 'include'
+    });
+    return parseResponseOrThrow(res, 'Authentication required', adminLogout);
 }
 
 export async function getDashboardStats() {
     const res = await fetch(`${API_BASE}/api/admin/ph3/dashboard`, {
         credentials: 'include'
     });
-    if (!res.ok) {
-        if (res.status === 401) adminLogout();
-        throw new Error('Failed to fetch dashboard stats');
-    }
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to fetch dashboard stats', adminLogout);
 }
 
 export async function getMembers() {
     const res = await fetch(`${API_BASE}/api/members`, {
         credentials: 'include'
     });
-    if (!res.ok) {
-        if (res.status === 401) adminLogout();
-        throw new Error('Failed to fetch members');
-    }
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to fetch members', adminLogout);
 }
 
 export async function getMemberById(id: string) {
     const res = await fetch(`${API_BASE}/api/members/${id}`, {
         credentials: 'include'
     });
-    if (!res.ok) throw new Error('Failed to fetch member');
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to fetch member', adminLogout);
 }
 
 export async function updateMember(id: string, data: any) {
@@ -233,8 +234,7 @@ export async function updateMember(id: string, data: any) {
         body: JSON.stringify(data),
         credentials: 'include'
     });
-    if (!res.ok) throw new Error('Failed to update member');
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to update member', adminLogout);
 }
 
 export async function cancelSubscription(id: string) {
@@ -242,8 +242,7 @@ export async function cancelSubscription(id: string) {
         method: 'POST',
         credentials: 'include'
     });
-    if (!res.ok) throw new Error('Failed to cancel subscription');
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to cancel subscription', adminLogout);
 }
 
 export async function addMemberNote(id: string, data: { note: string }) {
@@ -255,18 +254,17 @@ export async function addMemberNote(id: string, data: { note: string }) {
         body: JSON.stringify(data),
         credentials: 'include'
     });
-    if (!res.ok) throw new Error('Failed to add member note');
-    return res.json();
+    return parseResponseOrThrow(res, 'Failed to add member note', adminLogout);
 }
 
 // Legacy Admin (No-op or empty return to avoid crashes)
-export async function getClaims() { return []; }
-export async function getClaimById(id: string) { return null; }
-export async function updateClaimStatus(id: string, status: string) { return { message: "Not applicable" }; }
-export async function assignVendor(id: string, vendorId: string) { return { message: "Not applicable" }; }
-export async function addClaimNote(id: string, note: string) { return { message: "Not applicable" }; }
-export async function getClaimsByMember(memberId: string) { return []; }
-export async function getVendors() { return []; }
-export async function createVendor() { return { message: "Not applicable" }; }
-export async function updateVendor() { return { message: "Not applicable" }; }
-export async function deleteVendor() { return { message: "Not applicable" }; }
+export async function getClaims(): Promise<any[] | { data?: any[] }> { return []; }
+export async function getClaimById(_id: string) { return null; }
+export async function updateClaimStatus(_id: string, _status: string) { return { message: "Not applicable" }; }
+export async function assignVendor(_id: string, _vendorId: string) { return { message: "Not applicable" }; }
+export async function addClaimNote(_id: string, _note: string) { return { message: "Not applicable" }; }
+export async function getClaimsByMember(_memberId: string) { return []; }
+export async function getVendors(): Promise<any[]> { return []; }
+export async function createVendor(_data?: any) { return { message: "Not applicable" }; }
+export async function updateVendor(_id?: string, _data?: any) { return { message: "Not applicable" }; }
+export async function deleteVendor(_id?: string) { return { message: "Not applicable" }; }

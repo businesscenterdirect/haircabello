@@ -18,8 +18,11 @@ import {
 interface Stats {
     totalActiveMembers: number;
     newSignupsThisMonth: number;
+    activeCrownCarePlans: number;
+    activeLovelyPlans: number;
     activeEssentialPlans: number;
     activePremiumPlans: number;
+    activeSignaturePlans: number;
     openClaims: number;
     claimsSubmittedThisMonth: number;
     failedCancelledSubscriptions: number;
@@ -62,24 +65,24 @@ const Dashboard = () => {
             border: "border-indigo-100"
         },
         {
-            title: "Active Essential Plans",
-            value: stats?.activeEssentialPlans ?? 0,
+            title: "Active Crown Care Plans",
+            value: stats?.activeCrownCarePlans ?? 0,
             icon: ShieldCheck,
             color: "text-teal-600",
             bg: "bg-teal-50",
             border: "border-teal-100"
         },
         {
-            title: "Active Premium Plans",
-            value: stats?.activePremiumPlans ?? 0,
+            title: "Active Lovely / Premium",
+            value: `${stats?.activeLovelyPlans ?? 0} / ${stats?.activePremiumPlans ?? 0}`,
             icon: ShieldX,
             color: "text-purple-600",
             bg: "bg-purple-50",
             border: "border-purple-100"
         },
         {
-            title: "Open Claims",
-            value: stats?.openClaims ?? 0,
+            title: "Active Signature Plans",
+            value: stats?.activeSignaturePlans ?? 0,
             icon: AlertCircle,
             color: "text-orange-600",
             bg: "bg-orange-50",
@@ -151,31 +154,26 @@ const Dashboard = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <div className="bg-white p-8 rounded-xl border border-slate-200 shadow-sm">
                         <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest mb-6">Subscription Breakdown</h3>
-                        <div className="space-y-6">
-                            <div>
-                                <div className="flex justify-between mb-2">
-                                    <span className="text-sm text-slate-600">Essential Protection</span>
-                                    <span className="text-sm font-bold">{stats?.activeEssentialPlans ?? 0}</span>
+                        <div className="space-y-4">
+                            {[
+                                { label: "Crown Care", count: stats?.activeCrownCarePlans ?? 0, bar: "bg-teal-500" },
+                                { label: "Lovely", count: stats?.activeLovelyPlans ?? 0, bar: "bg-blue-500" },
+                                { label: "Premium", count: stats?.activePremiumPlans ?? 0, bar: "bg-purple-500" },
+                                { label: "Signature", count: stats?.activeSignaturePlans ?? 0, bar: "bg-amber-500" },
+                            ].map((item) => (
+                                <div key={item.label}>
+                                    <div className="flex justify-between mb-1.5">
+                                        <span className="text-sm text-slate-600">{item.label}</span>
+                                        <span className="text-sm font-bold">{item.count}</span>
+                                    </div>
+                                    <div className="w-full bg-slate-100 rounded-full h-2">
+                                        <div
+                                            className={`${item.bar} h-2 rounded-full transition-all duration-700`}
+                                            style={{ width: `${(item.count / Math.max(stats?.totalActiveMembers ?? 1, 1)) * 100}%` }}
+                                        />
+                                    </div>
                                 </div>
-                                <div className="w-full bg-slate-100 rounded-full h-2">
-                                    <div
-                                        className="bg-teal-500 h-2 rounded-full transition-all duration-700"
-                                        style={{ width: `${((stats?.activeEssentialPlans ?? 0) / Math.max(stats?.totalActiveMembers ?? 1, 1)) * 100}%` }}
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <div className="flex justify-between mb-2">
-                                    <span className="text-sm text-slate-600">Premium Protection</span>
-                                    <span className="text-sm font-bold">{stats?.activePremiumPlans ?? 0}</span>
-                                </div>
-                                <div className="w-full bg-slate-100 rounded-full h-2">
-                                    <div
-                                        className="bg-purple-500 h-2 rounded-full transition-all duration-700"
-                                        style={{ width: `${((stats?.activePremiumPlans ?? 0) / Math.max(stats?.totalActiveMembers ?? 1, 1)) * 100}%` }}
-                                    />
-                                </div>
-                            </div>
+                            ))}
                         </div>
                     </div>
 

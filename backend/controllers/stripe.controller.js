@@ -54,31 +54,42 @@ export const handleWebhook = async (req, res) => {
             }
 
             console.log("User found:", user.email);
-            console.log("Subscription ID from session:", session.subscription);
+            console.log("Session mode:", session.mode, "Subscription ID:", session.subscription);
 
-            // Get subscription to find next billing date
-            const subscription = await stripe.subscriptions.retrieve(session.subscription);
-            
-            // Safe extraction of current_period_end (sometimes it's nested in items)
-            const periodEnd = subscription.current_period_end || 
-                              subscription.items?.data[0]?.current_period_end || 
-                              subscription.current_period_start + (30 * 24 * 60 * 60); // Final fallback to 30 days if somehow missing
-            
-            const nextBillingDate = new Date(periodEnd * 1000);
+            let nextBillingDate = null;
+            if (session.subscription) {
+                // Get subscription to find next billing date
+                const subscription = await stripe.subscriptions.retrieve(session.subscription);
 
-            user.stripeSubscriptionId = session.subscription;
+                // Safe extraction of current_period_end (sometimes it's nested in items)
+                const periodEnd = subscription.current_period_end ||
+                                  subscription.items?.data[0]?.current_period_end ||
+                                  subscription.current_period_start + (30 * 24 * 60 * 60); // Final fallback to 30 days if somehow missing
+
+                nextBillingDate = new Date(periodEnd * 1000);
+                user.stripeSubscriptionId = session.subscription;
+            }
+
             user.stripeCustomerId = session.customer;
             user.subscriptionStatus = 'active';
-            user.activatedAt = new Date();
+            user.activatedAt = user.activatedAt || new Date();
             user.lastPaymentDate = new Date();
             user.nextBillingDate = nextBillingDate;
-            user.planPrice = session.amount_total / 100;
+            if (session.amount_total !== null && session.amount_total !== undefined) {
+                user.planPrice = session.amount_total / 100;
+            }
+            if (session.metadata?.purchaseType) {
+                user.purchaseType = session.metadata.purchaseType;
+            }
+            if (session.metadata?.hairOption) {
+                user.hairOption = session.metadata.hairOption;
+            }
 
             // Ensure hair bundle data is accurate from metadata if not already set
             if (session.metadata?.hairLength) user.hairLength = session.metadata.hairLength;
             if (session.metadata?.hairType) user.hairType = session.metadata.hairType;
             if (session.metadata?.selectedGifts) {
-                user.selectedGifts = session.metadata.selectedGifts.split(', ').map(g => g.trim());
+                user.selectedGifts = session.metadata.selectedGifts.split(', ').map(g => g.trim()).filter(Boolean);
             }
             console.log("Assigned nextBillingDate:", nextBillingDate);
 
@@ -177,26 +188,30 @@ export const getSessionDetails = async (req, res) => {
         let nextBillingDate = user.nextBillingDate;
 
         // Inline Activation Fallback: If webhook hasn't processed yet but payment is completed, activate user inline
-        if (!nextBillingDate && session.payment_status === 'paid' && session.subscription) {
+        if (!user.activatedAt && session.payment_status === 'paid') {
             console.log(`[CORS/DEVELOPMENT] Inline activating user ${user.email} from session details query`);
             try {
-                const subscription = await stripe.subscriptions.retrieve(session.subscription);
-                
-                // Safe extraction of current_period_end
-                const periodEnd = subscription.current_period_end || 
-                                  subscription.items?.data[0]?.current_period_end || 
-                                  (subscription.current_period_start + (30 * 24 * 60 * 60));
-                
-                nextBillingDate = new Date(periodEnd * 1000);
-                
-                user.stripeSubscriptionId = session.subscription;
+                if (session.subscription) {
+                    const subscription = await stripe.subscriptions.retrieve(session.subscription);
+
+                    // Safe extraction of current_period_end
+                    const periodEnd = subscription.current_period_end ||
+                                      subscription.items?.data[0]?.current_period_end ||
+                                      (subscription.current_period_start + (30 * 24 * 60 * 60));
+
+                    nextBillingDate = new Date(periodEnd * 1000);
+                    user.stripeSubscriptionId = session.subscription;
+                }
+
                 user.stripeCustomerId = session.customer;
                 user.subscriptionStatus = 'active';
-                if (!user.activatedAt) user.activatedAt = new Date();
+                user.activatedAt = new Date();
                 user.lastPaymentDate = new Date();
-                user.nextBillingDate = nextBillingDate;
-                user.planPrice = session.amount_total / 100;
-                
+                user.nextBillingDate = nextBillingDate || null;
+                if (session.amount_total !== null && session.amount_total !== undefined) {
+                    user.planPrice = session.amount_total / 100;
+                }
+
                 await user.save();
                 console.log(`[CORS/DEVELOPMENT] Inline activation successful for ${user.email}`);
             } catch (stripeErr) {
@@ -208,7 +223,10 @@ export const getSessionDetails = async (req, res) => {
             name: user.fullName,
             email: user.email,
             plan: user.plan,
-            price: user.planPrice || (session.amount_total / 100),
+            purchaseType: user.purchaseType || (session.mode === 'payment' ? 'one_time' : 'monthly'),
+            subscriptionStatus: user.subscriptionStatus,
+            price: user.planPrice || (session.amount_total ? session.amount_total / 100 : 0),
+            hairOption: user.hairOption,
             hairLength: user.hairLength,
             hairType: user.hairType,
             selectedGifts: user.selectedGifts,
@@ -226,6 +244,9 @@ export const createBillingPortal = async (req, res) => {
         const user = await User.findById(req.user.id);
         if (!user || !user.stripeCustomerId) {
             return res.status(404).json({ error: 'Stripe customer not found. Have you subscribed yet?' });
+        }
+        if (user.purchaseType === 'one_time') {
+            return res.status(400).json({ error: 'Billing portal is only available for monthly subscriptions.' });
         }
 
         const session = await stripe.billingPortal.sessions.create({

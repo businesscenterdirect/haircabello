@@ -1,6 +1,6 @@
 import express from 'express';
 const router = express.Router();
-import adminAuth from '../middleware/adminAuth.middleware.js';
+import { adminAuth } from '../middleware/roleAuth.middleware.js';
 import ctrl from '../controllers/affiliateAdmin.controller.js';
 
 // All routes require admin auth

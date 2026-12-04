@@ -1,8 +1,6 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'your_fallback_secret_key';
+import { getAuthCookieOptions, signAuthToken } from '../middleware/roleAuth.middleware.js';
 
 export const login = async (req, res) => {
     try {
@@ -27,18 +25,11 @@ export const login = async (req, res) => {
         }
 
         // 4. Generate JWT token with role
-        const token = jwt.sign(
-            { id: user._id, email: user.email, role: user.role },
-            JWT_SECRET,
-            { expiresIn: '7d' }
-        );
+        const token = signAuthToken({ id: user._id, email: user.email, role: user.role });
 
-        const isProd = process.env.NODE_ENV === 'production';
         // Set cookie
         res.cookie('admin_token', token, {
-            httpOnly: true,
-            secure: isProd,
-            sameSite: isProd ? 'None' : 'Lax',
+            ...getAuthCookieOptions(),
             maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
         });
 

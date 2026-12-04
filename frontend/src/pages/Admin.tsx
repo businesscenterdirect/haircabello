@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Droplets, Lock, Sparkle } from "lucide-react";
+import { Lock, Sparkles } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -107,8 +107,8 @@ const Admin = () => {
         <>
           <nav className="flex items-center justify-between px-6 py-4 border-b border-border max-w-7xl mx-auto">
             <div className="flex items-center gap-2">
-              <Sparkle className="h-6 w-6 text-primary" />
-              <span className="text-lg font-bold text-foreground">Hair Cabello Admin</span>
+              <Sparkles className="h-6 w-6 text-primary" />
+              <span className="text-lg font-bold text-foreground">HairCabello Admin</span>
             </div>
             <a href="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
               Back to Site

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { affiliateLogin } from "@/services/affiliateApi";
-import { Droplets } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 export default function AffiliateLogin() {
@@ -26,10 +26,12 @@ export default function AffiliateLogin() {
     return (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
-                <div className="flex items-center gap-2 mb-6">
-                    <Droplets className="h-7 w-7 text-blue-600" />
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="bg-blue-600 p-2 rounded-xl">
+                        <Sparkles className="h-5 w-5 text-white" />
+                    </div>
                     <div>
-                        <p className="font-bold text-slate-900">Leak Assure</p>
+                        <p className="font-black text-slate-900 tracking-tighter italic">HairCabello</p>
                         <p className="text-sm text-slate-500">Affiliate Portal</p>
                     </div>
                 </div>

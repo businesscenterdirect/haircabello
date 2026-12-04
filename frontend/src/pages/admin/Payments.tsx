@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "./AdminLayout";
 import { getMembers } from "@/services/api";
+import { formatPrice, getPlanDisplayName } from "@/lib/catalog";
 import {
     Search,
     CreditCard,
@@ -50,9 +51,20 @@ const Payments = () => {
         m.email?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
+    const PLAN_FALLBACK_PRICE: Record<string, number> = {
+        crown_care: 59.99,
+        lovely: 89,
+        premium: 125,
+        signature: 145,
+        essential: 150,
+        luxury: 350,
+    };
+
     const activeMembers = members.filter(m => m.subscriptionStatus === 'active');
-    const canceledMembers = members.filter(m => m.subscriptionStatus !== 'active');
-    const estimatedMRR = activeMembers.reduce((sum, m) => sum + (m.planPrice || (m.plan === 'premium' ? 49 : 29)), 0);
+    const activeRecurringMembers = activeMembers.filter(m => m.purchaseType !== 'one_time');
+    const canceledMembers = members.filter(m => m.subscriptionStatus === 'canceled' || m.subscriptionStatus === 'past_due');
+    const estimatedMRR = activeRecurringMembers
+        .reduce((sum, m) => sum + (m.planPrice ?? PLAN_FALLBACK_PRICE[m.plan] ?? 0), 0);
 
     return (
         <AdminLayout>
@@ -65,7 +77,7 @@ const Payments = () => {
                         </div>
                         <div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Active Subscriptions</p>
-                            <h3 className="text-2xl font-bold text-slate-900">{activeMembers.length}</h3>
+                            <h3 className="text-2xl font-bold text-slate-900">{activeRecurringMembers.length}</h3>
                         </div>
                     </div>
                     <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center gap-5">
@@ -110,12 +122,12 @@ const Payments = () => {
                                     <tr className="bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                                         <th className="px-6 py-4 whitespace-nowrap">Member Name</th>
                                         <th className="px-6 py-4 whitespace-nowrap">Plan</th>
-                                        <th className="px-6 py-4 whitespace-nowrap">Monthly Amount</th>
-                                        <th className="px-6 py-4 whitespace-nowrap">Subscription Status</th>
+                                        <th className="px-6 py-4 whitespace-nowrap">Amount</th>
+                                        <th className="px-6 py-4 whitespace-nowrap">Status</th>
                                         <th className="px-6 py-4 whitespace-nowrap">Last Payment Date</th>
                                         <th className="px-6 py-4 whitespace-nowrap">Next Billing Date</th>
                                         <th className="px-6 py-4 whitespace-nowrap text-center">Failed Payment</th>
-                                        <th className="px-6 py-4 whitespace-nowrap text-right">Stripe Status</th>
+                                        <th className="px-6 py-4 whitespace-nowrap text-right">Billing Status</th>
                                         <th className="px-6 py-4 whitespace-nowrap text-right">Actions</th>
                                     </tr>
                                 </thead>
@@ -130,46 +142,63 @@ const Payments = () => {
                                         </tr>
                                     ) : (
                                         filteredMembers.map((member) => {
-                                            const amount = member.planPrice || (member.plan === 'premium' ? 49 : 29);
-                                            // Mocking next billing as 30 days after last payment or signup
-                                            const nextBillingDate = member.lastPaymentDate || member.createdAt;
-                                            const nextDate = new Date(nextBillingDate);
-                                            nextDate.setMonth(nextDate.getMonth() + 1);
+                                            const amount = member.planPrice ?? PLAN_FALLBACK_PRICE[member.plan] ?? 0;
+                                            const isOneTime = member.purchaseType === 'one_time';
+                                            const fallbackNext = new Date(member.lastPaymentDate || member.createdAt);
+                                            fallbackNext.setMonth(fallbackNext.getMonth() + 1);
+                                            const nextBillingDisplay = isOneTime
+                                                ? 'One-Time'
+                                                : member.subscriptionStatus === 'active'
+                                                    ? new Date(member.nextBillingDate || fallbackNext).toLocaleDateString()
+                                                    : '—';
+                                            const statusClass =
+                                                member.subscriptionStatus === 'active'
+                                                    ? 'bg-green-100 text-green-700'
+                                                    : member.subscriptionStatus === 'pending'
+                                                        ? 'bg-amber-100 text-amber-700'
+                                                        : 'bg-red-100 text-red-700';
+                                            const hasPaymentFailure = member.subscriptionStatus === 'canceled' || member.subscriptionStatus === 'past_due';
 
                                             return (
                                                 <tr key={member._id} className="hover:bg-slate-50 transition-colors">
                                                     <td className="px-6 py-4">
                                                         <div className="flex flex-col">
                                                             <span className="font-bold text-slate-900">{member.fullName}</span>
-                                                            <span className="text-[10px] text-slate-400 uppercase font-mono tracking-tighter truncate max-w-[120px]">{member.stripeSubscriptionId || "No ID"}</span>
+                                                            <span className="text-[10px] text-slate-400 uppercase font-mono tracking-tighter truncate max-w-[120px]">
+                                                                {isOneTime ? 'One-Time Order' : (member.stripeSubscriptionId || "No ID")}
+                                                            </span>
                                                         </div>
                                                     </td>
                                                     <td className="px-6 py-4">
-                                                        <span className="capitalize font-medium text-slate-700">{member.plan}</span>
+                                                        <span className="font-medium text-slate-700">{getPlanDisplayName(member.plan)}</span>
                                                     </td>
                                                     <td className="px-6 py-4">
-                                                        <span className="font-bold text-slate-900">${amount}</span>
+                                                        <span className="font-bold text-slate-900">
+                                                            {formatPrice(amount)}{isOneTime ? ' (one-time)' : '/mo'}
+                                                        </span>
                                                     </td>
                                                     <td className="px-6 py-4">
-                                                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider
-                                                            ${member.subscriptionStatus === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}
-                                                        `}>
-                                                            {member.subscriptionStatus}
+                                                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${statusClass}`}>
+                                                            {isOneTime && member.subscriptionStatus === 'active' ? 'Paid' : member.subscriptionStatus}
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-4 text-slate-500 text-xs">
-                                                        {member.lastPaymentDate ? new Date(member.lastPaymentDate).toLocaleDateString() : "Pending First"}
+                                                        {member.lastPaymentDate
+                                                            ? new Date(member.lastPaymentDate).toLocaleDateString()
+                                                            : (member.subscriptionStatus === 'active' ? new Date(member.createdAt).toLocaleDateString() : "Pending")}
                                                     </td>
                                                     <td className="px-6 py-4 text-slate-500 text-xs">
-                                                        {member.subscriptionStatus === 'active' ? (
+                                                        {isOneTime ? (
+                                                            <span className="text-xs font-medium text-slate-500">One-Time</span>
+                                                        ) : member.subscriptionStatus === 'active' ? (
                                                             <div className="flex items-center gap-2">
                                                                 <CalendarClock className="h-3 w-3 text-slate-300" />
-                                                                {nextDate.toLocaleDateString()}
+                                                                {nextBillingDisplay}
                                                             </div>
                                                         ) : "—"}
                                                     </td>
                                                     <td className="px-6 py-4 text-center">
-                                                        {member.subscriptionStatus === 'canceled' ? (
+                                                        {hasPaymentFailure ? (
                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-50 text-red-600 text-[10px] font-black uppercase tracking-tighter border border-red-100">
                                                                 <AlertCircle className="h-2.5 w-2.5" /> FAILED
                                                             </span>
@@ -181,7 +210,7 @@ const Payments = () => {
                                                     </td>
                                                     <td className="px-6 py-4 text-right">
                                                         <span className="text-xs font-mono font-bold text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100">
-                                                            {member.subscriptionStatus === 'active' ? 'succeeded' : 'canceled'}
+                                                            {member.subscriptionStatus === 'active' ? 'succeeded' : member.subscriptionStatus}
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-4 text-right">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AdminLayout from "./AdminLayout";
 import { getMembers, cancelSubscription } from "@/services/api";
+import { getPlanDisplayName } from "@/lib/catalog";
 import {
     Search,
     Download,
@@ -193,7 +194,7 @@ const Members = () => {
                                                 </td>
                                                 {/* Plan */}
                                                 <td className="px-5 py-3.5">
-                                                    <span className="capitalize font-medium text-slate-700">{member.plan}</span>
+                                                    <span className="font-medium text-slate-700">{getPlanDisplayName(member.plan)}</span>
                                                 </td>
                                                 {/* Signup Date */}
                                                 <td className="px-5 py-3.5 text-slate-500 whitespace-nowrap">
@@ -202,11 +203,16 @@ const Members = () => {
                                                 {/* Subscription Status */}
                                                 <td className="px-5 py-3.5">
                                                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider
-                                                        ${member.subscriptionStatus === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                                                        {member.subscriptionStatus === 'active'
-                                                            ? <><CheckCircle2 className="h-3 w-3" /> Active</>
-                                                            : <><AlertCircle className="h-3 w-3" /> Canceled</>
-                                                        }
+                                                        ${member.subscriptionStatus === 'active'
+                                                            ? 'bg-green-100 text-green-700'
+                                                            : member.subscriptionStatus === 'pending'
+                                                                ? 'bg-amber-100 text-amber-700'
+                                                                : 'bg-red-100 text-red-700'}`}>
+                                                        {member.subscriptionStatus === 'active' ? (
+                                                            <><CheckCircle2 className="h-3 w-3" /> {member.purchaseType === 'one_time' ? 'Paid' : 'Active'}</>
+                                                        ) : (
+                                                            <><AlertCircle className="h-3 w-3" /> {member.subscriptionStatus}</>
+                                                        )}
                                                     </span>
                                                 </td>
                                                 {/* Waiting Period */}
@@ -239,12 +245,14 @@ const Members = () => {
                                                                 <Edit className="h-4 w-4 text-slate-400 mr-2" /> Edit Member
                                                             </DropdownMenuItem>
                                                             <div className="border-t border-slate-100 my-1" />
-                                                            <DropdownMenuItem
-                                                                onClick={() => handleCancelClick(member._id, member.fullName)}
-                                                                className="text-red-600 focus:text-red-600 focus:bg-red-50"
-                                                            >
-                                                                <XCircle className="h-4 w-4 mr-2" /> Cancel Subscription
-                                                            </DropdownMenuItem>
+                                                            {member.purchaseType !== 'one_time' && member.subscriptionStatus !== 'canceled' && (
+                                                                <DropdownMenuItem
+                                                                    onClick={() => handleCancelClick(member._id, member.fullName)}
+                                                                    className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                                                                >
+                                                                    <XCircle className="h-4 w-4 mr-2" /> Cancel Subscription
+                                                                </DropdownMenuItem>
+                                                            )}
                                                             <DropdownMenuItem onClick={() => handleMarkInactive(member._id)}>
                                                                 <UserX className="h-4 w-4 text-slate-400 mr-2" /> Mark Inactive
                                                             </DropdownMenuItem>

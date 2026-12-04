@@ -14,6 +14,18 @@ export const getDashboardStats = async (req, res) => {
             role: 'member'
         });
 
+        const activeCrownCarePlans = await User.countDocuments({
+            subscriptionStatus: 'active',
+            plan: 'crown_care',
+            role: 'member'
+        });
+
+        const activeLovelyPlans = await User.countDocuments({
+            subscriptionStatus: 'active',
+            plan: 'lovely',
+            role: 'member'
+        });
+
         const activeEssentialPlans = await User.countDocuments({
             subscriptionStatus: 'active',
             plan: 'essential',
@@ -23,6 +35,12 @@ export const getDashboardStats = async (req, res) => {
         const activePremiumPlans = await User.countDocuments({
             subscriptionStatus: 'active',
             plan: 'premium',
+            role: 'member'
+        });
+
+        const activeSignaturePlans = await User.countDocuments({
+            subscriptionStatus: 'active',
+            plan: 'signature',
             role: 'member'
         });
 
@@ -36,7 +54,7 @@ export const getDashboardStats = async (req, res) => {
         });
 
         const monthlyRecurringRevenueResult = await User.aggregate([
-            { $match: { subscriptionStatus: 'active', role: 'member' } },
+            { $match: { subscriptionStatus: 'active', role: 'member', purchaseType: { $ne: 'one_time' } } },
             { $group: { _id: null, totalMRR: { $sum: '$planPrice' } } }
         ]);
 
@@ -47,8 +65,11 @@ export const getDashboardStats = async (req, res) => {
         res.json({
             totalActiveMembers,
             newSignupsThisMonth,
+            activeCrownCarePlans,
+            activeLovelyPlans,
             activeEssentialPlans,
             activePremiumPlans,
+            activeSignaturePlans,
             openClaims,
             claimsSubmittedThisMonth,
             failedCancelledSubscriptions,

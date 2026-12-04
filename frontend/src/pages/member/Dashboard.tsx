@@ -2,45 +2,37 @@ import { useEffect, useState } from "react";
 import MemberLayout from "./MemberLayout";
 import { getMyProfile, updateNextOrderPreferences, createBillingPortal } from "@/services/api";
 import {
+    GIFT_LIMITS,
+    GIFT_OPTIONS,
+    HAIR_VARIANTS,
+    getHairOptionLabel,
+    getPlanDisplayName,
+} from "@/lib/catalog";
+import {
     Sparkles,
     Calendar,
-    Package,
-    Scissors,
     Gift,
     ExternalLink,
     CheckCircle2,
-    Clock,
     RefreshCw,
     CreditCard
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/components/ui/use-toast";
-
-const GIFT_OPTIONS = [
-    'Eyeliner',
-    'Natural Glow Lip Gloss',
-    'Organic Lotion',
-    'Mascara',
-    'Edge Control',
-    'Hair Bonnet',
-    'Standard Reusable Eyelashes',
-    'Organic Facial Scrub/Cleanser'
-];
-
-const GIFT_LIMITS: Record<string, number> = { essential: 1, premium: 3, luxury: 5 };
 
 const Dashboard = () => {
     const { toast } = useToast();
     const [profile, setProfile] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    
+
     // Draft preferences for next order
     const [nextPrefs, setNextPrefs] = useState({
+        hairOption: '',
         hairLength: '',
         hairType: '',
         gifts: [] as string[]
@@ -51,18 +43,19 @@ const Dashboard = () => {
             try {
                 const profileData = await getMyProfile();
                 setProfile(profileData);
-                
+
                 // Initialize next preferences from profile or fall back to current
+                const savedNextGifts = profileData.nextOrderPreferences?.gifts;
                 setNextPrefs({
-                    hairLength: profileData.nextOrderPreferences?.hairLength || profileData.hairLength,
-                    hairType: profileData.nextOrderPreferences?.hairType || profileData.hairType,
-                    gifts: profileData.nextOrderPreferences?.gifts || profileData.selectedGifts || []
+                    hairOption: profileData.nextOrderPreferences?.hairOption || profileData.hairOption || '',
+                    hairLength: profileData.nextOrderPreferences?.hairLength || profileData.hairLength || '',
+                    hairType: profileData.nextOrderPreferences?.hairType || profileData.hairType || '',
+                    gifts: (Array.isArray(savedNextGifts) && savedNextGifts.length > 0)
+                        ? savedNextGifts
+                        : (profileData.selectedGifts || [])
                 });
             } catch (error) {
                 console.error("Error fetching dashboard data:", error);
-                if (error instanceof Error && error.message.includes('401')) {
-                    window.location.href = '/login';
-                }
             } finally {
                 setLoading(false);
             }
@@ -119,6 +112,7 @@ const Dashboard = () => {
     if (!profile) return <MemberLayout><p className="text-center text-slate-500 py-20">User profile not found.</p></MemberLayout>;
 
     const isActive = profile.subscriptionStatus === 'active';
+    const isOneTime = profile.purchaseType === 'one_time';
     const nextBilling = profile.nextBillingDate ? new Date(profile.nextBillingDate).toLocaleDateString() : 'N/A';
 
     return (
@@ -128,51 +122,67 @@ const Dashboard = () => {
                 <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h1 className="text-3xl font-black text-slate-900 tracking-tighter italic">HairCabello</h1>
-                        <p className="text-slate-500 mt-1 text-sm font-medium">Manage your monthly hair bundle and preferences.</p>
+                        <p className="text-slate-500 mt-1 text-sm font-medium">
+                            {isOneTime
+                                ? "View your bundle order details and complimentary Crownings."
+                                : "Manage your monthly hair bundle and preferences."}
+                        </p>
                     </div>
-                    <Button 
-                        variant="outline" 
-                        className="bg-white border-slate-200 text-slate-700 font-bold text-xs uppercase tracking-widest gap-2"
-                        onClick={handleManageBilling}
-                    >
-                        <CreditCard className="h-4 w-4" /> Manage Billing <ExternalLink className="h-3 w-3 opacity-50" />
-                    </Button>
+                    {!isOneTime && (
+                        <Button
+                            variant="outline"
+                            className="bg-white border-slate-200 text-slate-700 font-bold text-xs uppercase tracking-widest gap-2"
+                            onClick={handleManageBilling}
+                        >
+                            <CreditCard className="h-4 w-4" /> Manage my membership <ExternalLink className="h-3 w-3 opacity-50" />
+                        </Button>
+                    )}
                 </header>
 
-                {/* Current Subscription Hero */}
+                {/* Current Subscription / Order Hero */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <Card className="md:col-span-2 border-blue-100 shadow-sm overflow-hidden">
                         <div className="bg-blue-600 px-6 py-4 flex items-center justify-between">
                             <div className="flex items-center gap-2 text-white">
                                 <Sparkles className="h-5 w-5" />
-                                <span className="font-black uppercase tracking-widest text-xs">Current Subscription</span>
+                                <span className="font-black uppercase tracking-widest text-xs">
+                                    {isOneTime ? 'One-Time Order' : 'Current Subscription'}
+                                </span>
                             </div>
                             <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-white/20 text-white backdrop-blur-sm border border-white/30`}>
-                                {profile.subscriptionStatus}
+                                {isOneTime && isActive ? 'Paid' : profile.subscriptionStatus}
                             </span>
                         </div>
                         <CardContent className="p-6">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                                 <div className="space-y-4">
                                     <div>
-                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Plan</p>
-                                        <p className="text-xl font-black text-slate-900 capitalize">{profile.plan} Bundle</p>
+                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Package</p>
+                                        <p className="text-xl font-black text-slate-900">{getPlanDisplayName(profile.plan)}</p>
                                     </div>
                                     <div>
                                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Current Hair</p>
-                                        <p className="text-md font-bold text-slate-700">{profile.hairLength}" / {profile.hairType?.replace('-', ' ')}</p>
+                                        <p className="text-md font-bold text-slate-700">
+                                            {getHairOptionLabel(profile.hairOption, profile.hairLength, profile.hairType)}
+                                        </p>
                                     </div>
                                 </div>
                                 <div className="space-y-4">
                                     <div>
-                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Next Billing Date</p>
+                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                            {isOneTime ? 'Billing Type' : 'Next Billing Date'}
+                                        </p>
                                         <div className="flex items-center gap-2 mt-1">
                                             <Calendar className="h-4 w-4 text-blue-600" />
-                                            <p className="text-lg font-black text-slate-900">{nextBilling}</p>
+                                            <p className="text-lg font-black text-slate-900">
+                                                {isOneTime ? 'One-Time (No Recurring Billing)' : nextBilling}
+                                            </p>
                                         </div>
                                     </div>
                                     <div>
-                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Active Gifts</p>
+                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                            {isOneTime ? 'Selected Crownings' : 'Active Gifts'}
+                                        </p>
                                         <div className="flex flex-wrap gap-1 mt-1">
                                             {profile.selectedGifts?.map((g: string) => (
                                                 <span key={g} className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[9px] font-bold rounded-full border border-slate-200">
@@ -189,21 +199,42 @@ const Dashboard = () => {
 
                     <Card className="bg-slate-900 text-white border-0 shadow-lg shadow-blue-100 flex flex-col">
                         <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-black uppercase tracking-[0.2em] text-blue-400">Membership</CardTitle>
+                            <CardTitle className="text-sm font-black uppercase tracking-[0.2em] text-blue-400">
+                                {isOneTime ? 'Order Summary' : 'Membership'}
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="flex-1 space-y-4 pt-2">
-                            <div className="flex items-start gap-3">
-                                <CheckCircle2 className="h-5 w-5 text-green-400 flex-shrink-0" />
-                                <p className="text-sm font-medium text-slate-300 leading-tight">Monthly delivery of premium hair</p>
-                            </div>
-                            <div className="flex items-start gap-3">
-                                <CheckCircle2 className="h-5 w-5 text-green-400 flex-shrink-0" />
-                                <p className="text-sm font-medium text-slate-300 leading-tight">Exclusive gifts with every box</p>
-                            </div>
-                            <div className="flex items-start gap-3">
-                                <CheckCircle2 className="h-5 w-5 text-green-400 flex-shrink-0" />
-                                <p className="text-sm font-medium text-slate-300 leading-tight">Flexible preferences for next order</p>
-                            </div>
+                            {isOneTime ? (
+                                <>
+                                    <div className="flex items-start gap-3">
+                                        <CheckCircle2 className="h-5 w-5 text-green-400 flex-shrink-0" />
+                                        <p className="text-sm font-medium text-slate-300 leading-tight">One-time purchase with no recurring charges</p>
+                                    </div>
+                                    <div className="flex items-start gap-3">
+                                        <CheckCircle2 className="h-5 w-5 text-green-400 flex-shrink-0" />
+                                        <p className="text-sm font-medium text-slate-300 leading-tight">Complimentary Crownings included with your box</p>
+                                    </div>
+                                    <div className="flex items-start gap-3">
+                                        <CheckCircle2 className="h-5 w-5 text-green-400 flex-shrink-0" />
+                                        <p className="text-sm font-medium text-slate-300 leading-tight">Standard shipping in 3–5 business days</p>
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="flex items-start gap-3">
+                                        <CheckCircle2 className="h-5 w-5 text-green-400 flex-shrink-0" />
+                                        <p className="text-sm font-medium text-slate-300 leading-tight">Monthly delivery of premium hair</p>
+                                    </div>
+                                    <div className="flex items-start gap-3">
+                                        <CheckCircle2 className="h-5 w-5 text-green-400 flex-shrink-0" />
+                                        <p className="text-sm font-medium text-slate-300 leading-tight">Exclusive gifts with every box</p>
+                                    </div>
+                                    <div className="flex items-start gap-3">
+                                        <CheckCircle2 className="h-5 w-5 text-green-400 flex-shrink-0" />
+                                        <p className="text-sm font-medium text-slate-300 leading-tight">Flexible preferences for next order</p>
+                                    </div>
+                                </>
+                            )}
                         </CardContent>
                         <div className="p-4 bg-white/5 border-t border-white/10 mt-auto">
                             <p className="text-[10px] text-slate-400 text-center font-bold">MEMBER SINCE {new Date(profile.createdAt).getFullYear()}</p>
@@ -211,7 +242,8 @@ const Dashboard = () => {
                     </Card>
                 </div>
 
-                {/* Next Order Preferences */}
+                {/* Next Order Preferences (Monthly Subscriptions Only) */}
+                {!isOneTime && (
                 <section className="space-y-6">
                     <div className="flex items-center gap-3">
                         <div className="bg-blue-100 p-2 rounded-xl">
@@ -226,34 +258,41 @@ const Dashboard = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
                         <Card className="border-slate-200">
                             <CardContent className="pt-6 space-y-6">
-                                <div className="space-y-2">
-                                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Hair Length</Label>
-                                    <Select value={nextPrefs.hairLength} onValueChange={v => setNextPrefs(p => ({ ...p, hairLength: v }))}>
-                                        <SelectTrigger className="h-12 font-bold text-slate-700">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="16">16 Inches</SelectItem>
-                                            <SelectItem value="18">18 Inches</SelectItem>
-                                            <SelectItem value="22">22 Inches</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Hair Type</Label>
-                                    <Select value={nextPrefs.hairType} onValueChange={v => setNextPrefs(p => ({ ...p, hairType: v }))}>
-                                        <SelectTrigger className="h-12 font-bold text-slate-700">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="body-wave">Body Wave Virgin Human Hair</SelectItem>
-                                            <SelectItem value="straight">Straight Virgin Human Hair</SelectItem>
-                                            <SelectItem value="curly">Curly Virgin Human Hair</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <Button 
-                                    className="w-full h-12 bg-blue-600 hover:bg-blue-700 font-bold" 
+                                {profile.plan === 'crown_care' ? (
+                                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                                        <p className="text-xs font-bold text-slate-700">Crown Care — Accessories Only</p>
+                                        <p className="text-xs text-slate-500 mt-1">
+                                            Update your 5 complimentary Crownings on the right for your next delivery.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Hair Option</Label>
+                                        <Select
+                                            value={nextPrefs.hairOption}
+                                            onValueChange={v => {
+                                                const matched = HAIR_VARIANTS.find(item => item.key === v);
+                                                setNextPrefs(p => ({
+                                                    ...p,
+                                                    hairOption: v,
+                                                    hairLength: matched?.hairLength || p.hairLength,
+                                                    hairType: matched?.hairType || p.hairType,
+                                                }));
+                                            }}
+                                        >
+                                            <SelectTrigger className="h-12 font-bold text-slate-700">
+                                                <SelectValue placeholder="Select hair option" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {HAIR_VARIANTS.map(v => (
+                                                    <SelectItem key={v.key} value={v.key}>{v.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                )}
+                                <Button
+                                    className="w-full h-12 bg-blue-600 hover:bg-blue-700 font-bold"
                                     onClick={handleUpdatePrefs}
                                     disabled={saving}
                                 >
@@ -265,7 +304,7 @@ const Dashboard = () => {
                         <Card className="border-slate-200">
                             <CardHeader className="pb-4">
                                 <CardTitle className="text-sm font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                                    <Gift className="h-4 w-4 text-blue-600" /> Next Order Gifts ({nextPrefs.gifts.length}/{GIFT_LIMITS[profile.plan]})
+                                    <Gift className="h-4 w-4 text-blue-600" /> Next Order Gifts ({nextPrefs.gifts.length}/{GIFT_LIMITS[profile.plan] ?? 0})
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="grid grid-cols-1 gap-2">
@@ -287,6 +326,7 @@ const Dashboard = () => {
                         </Card>
                     </div>
                 </section>
+                )}
             </div>
         </MemberLayout>
     );
