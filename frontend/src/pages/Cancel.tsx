@@ -12,7 +12,7 @@ const Cancel = () => (
                 Your subscription was not completed. No charges were made. You can revisit our bundles and try again when you're ready.
             </p>
             <Link
-                to="/"
+                to="/bundles"
                 className="inline-flex items-center justify-center gap-2 w-full h-14 rounded-2xl bg-slate-900 text-white text-sm font-black uppercase tracking-widest hover:shadow-xl transition-all"
             >
                 <ArrowLeft className="h-4 w-4" /> View Bundles

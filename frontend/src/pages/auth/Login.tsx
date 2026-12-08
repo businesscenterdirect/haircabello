@@ -92,7 +92,7 @@ const Login = () => {
 
                     <p className="text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest">
                         Don't have an account? <br />
-                        <Link to="/" className="text-blue-600 hover:underline mt-1 inline-block">View Subscription Bundles</Link>
+                        <Link to="/bundles" className="text-blue-600 hover:underline mt-1 inline-block">View Subscription Bundles</Link>
                     </p>
                 </form>
             </div>

@@ -61,7 +61,7 @@ const queryClient = new QueryClient();
 
 const DomainRouter = () => {
   const hostname = window.location.hostname;
-  
+
   if (hostname.includes('affiliates.') || hostname.includes('affiliate.')) {
     return <Navigate to="/affiliate/login" replace />;
   }
@@ -71,7 +71,7 @@ const DomainRouter = () => {
   if (hostname.includes('admin.') || hostname.includes('admins.')) {
     return <Navigate to="/admin/login" replace />;
   }
-  
+
   return <Index />;
 };
 
@@ -83,6 +83,7 @@ const App = () => (
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
           <Route path="/" element={<DomainRouter />} />
+          <Route path="/bundles" element={<Index />} />
           <Route path="/login" element={<Login />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/success" element={<Success />} />
