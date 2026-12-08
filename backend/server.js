@@ -57,12 +57,27 @@ if (process.env.APP_ENV === 'production') {
     }));
 }
 
-const allowedOrigins = [
-    'https://haircabello.vercel.app',
-    ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',') : [])
-];
+const normalizeOrigin = (value) =>
+    String(value).trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
 
-if (process.env.APP_ENV === 'development') {
+const envOrigins = [
+    process.env.FRONTEND_URL,
+    process.env.FRONTEND_ADMIN_URL,
+    process.env.FRONTEND_MEMBER_URL,
+    process.env.FRONTEND_SIGNUP_URL,
+]
+    .filter(Boolean)
+    .flatMap((val) => val.split(','))
+    .map(normalizeOrigin)
+    .filter(Boolean);
+
+const allowedOrigins = Array.from(new Set([
+    'https://haircabello.vercel.app',
+    'https://hair-cabello.vercel.app',
+    ...envOrigins,
+]));
+
+if (process.env.APP_ENV === 'development' || process.env.NODE_ENV === 'development') {
     allowedOrigins.push('http://localhost:8080', 'http://127.0.0.1:8080');
 }
 
@@ -70,20 +85,22 @@ app.use(cors({
     origin: (origin, callback) => {
         // Allow requests with no origin (like mobile apps, curl, or postman)
         if (!origin) return callback(null, true);
-        
+
         try {
-            const hostname = new URL(origin).hostname;
+            const normalizedOrigin = normalizeOrigin(origin);
+            const hostname = new URL(normalizedOrigin).hostname;
             const isHaircabello = hostname === 'haircabello.com' || hostname.endsWith('.haircabello.com');
-            const isAllowed = allowedOrigins.includes(origin);
+            const isAllowed = allowedOrigins.includes(normalizedOrigin);
 
             if (isHaircabello || isAllowed) {
                 callback(null, true);
             } else {
                 console.warn(`CORS blocked for origin: ${origin}`);
-                callback(new Error('Not allowed by CORS'));
+                callback(null, false);
             }
         } catch (err) {
-            callback(new Error('Invalid origin'));
+            console.warn(`CORS invalid origin: ${origin}`);
+            callback(null, false);
         }
     },
     credentials: true
