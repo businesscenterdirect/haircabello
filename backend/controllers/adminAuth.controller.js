@@ -5,11 +5,16 @@ import { getAuthCookieOptions, signAuthToken } from '../middleware/roleAuth.midd
 export const login = async (req, res) => {
     try {
         const { email, password } = req.body;
+        const normalizedEmail = String(email || '').trim().toLowerCase();
 
-        // 1. Find user by email
-        const user = await User.findOne({ email });
+        if (!normalizedEmail || !password) {
+            return res.status(400).json({ error: 'Email and password are required' });
+        }
 
-        if (!user) {
+        // 1. Find user by normalized email
+        const user = await User.findOne({ email: normalizedEmail });
+
+        if (!user || !user.password) {
             return res.status(401).json({ error: 'Invalid email or password' });
         }
 
@@ -27,13 +32,14 @@ export const login = async (req, res) => {
         // 4. Generate JWT token with role
         const token = signAuthToken({ id: user._id, email: user.email, role: user.role });
 
-        // Set cookie
+        // Set cookie (kept for desktop browsers alongside Bearer token for mobile Safari)
         res.cookie('admin_token', token, {
             ...getAuthCookieOptions(),
             maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
         });
 
         res.json({
+            token,
             user: {
                 id: user._id,
                 email: user.email,

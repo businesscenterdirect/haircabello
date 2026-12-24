@@ -88,6 +88,7 @@ export const affiliateLogin = async (req, res) => {
         });
 
         return res.json({
+            token,
             affiliate: {
                 id: affiliate._id,
                 name: affiliate.name,

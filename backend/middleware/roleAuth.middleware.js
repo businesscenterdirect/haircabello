@@ -34,6 +34,26 @@ export const getAuthCookieOptions = () => {
 };
 
 /**
+ * Extracts a JWT from either the role-specific cookie or an Authorization Bearer header.
+ */
+const extractRoleToken = (req, cookieName) => {
+    const cookieToken = req.cookies?.[cookieName];
+    if (cookieToken) {
+        return cookieToken;
+    }
+
+    const authHeader = req.headers?.authorization;
+    if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+        const bearerToken = authHeader.slice(7).trim();
+        if (bearerToken) {
+            return bearerToken;
+        }
+    }
+
+    return null;
+};
+
+/**
  * Builds a strict role-enforcing Express authentication middleware.
  */
 export const requireRole = ({
@@ -53,7 +73,7 @@ export const requireRole = ({
             return res.status(500).json({ error: 'Internal server error' });
         }
 
-        const token = req.cookies?.[cookieName];
+        const token = extractRoleToken(req, cookieName);
         if (!token) {
             return res.status(401).json({ error: missingTokenError });
         }

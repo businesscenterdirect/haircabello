@@ -3,11 +3,13 @@ import { useNavigate, Link } from "react-router-dom";
 import { affiliateLogin } from "@/services/affiliateApi";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle";
 
 export default function AffiliateLogin() {
     const navigate = useNavigate();
     const [form, setForm] = useState({ email: "", password: "" });
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -40,14 +42,21 @@ export default function AffiliateLogin() {
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <input
                         type="email" placeholder="Email address" required
+                        autoCapitalize="none" autoCorrect="off" autoComplete="email" spellCheck={false}
                         value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}
                         className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     />
-                    <input
-                        type="password" placeholder="Password" required
-                        value={form.password} onChange={e => setForm({ ...form, password: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    />
+                    <div className="relative">
+                        <input
+                            type={showPassword ? "text" : "password"} placeholder="Password" required
+                            value={form.password} onChange={e => setForm({ ...form, password: e.target.value })}
+                            className="w-full rounded-xl border border-slate-200 pl-4 pr-11 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                        />
+                        <PasswordVisibilityToggle
+                            visible={showPassword}
+                            onToggle={() => setShowPassword((prev) => !prev)}
+                        />
+                    </div>
                     <button
                         type="submit" disabled={loading}
                         className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-all"

@@ -1,10 +1,14 @@
-import { adminLogout } from './api';
+import { adminLogout, getAdminAuthHeaders } from './api';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://haircabello-production.up.railway.app';
 
-const affiliateHeaders = () => ({
-    'Content-Type': 'application/json',
-});
+const affiliateHeaders = () => {
+    const token = localStorage.getItem('affiliate_token');
+    return {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+};
 
 let isAffiliateLoggingOut = false;
 
@@ -40,10 +44,14 @@ export const affiliateLogin = async (email: string, password: string) => {
     const res = await fetch(`${API_URL}/api/affiliate/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: String(email || '').trim().toLowerCase(), password }),
         credentials: 'include'
     });
-    return parseAffiliateResponse(res, 'Login failed');
+    const data = await parseAffiliateResponse(res, 'Login failed');
+    if (data?.token) {
+        localStorage.setItem('affiliate_token', data.token);
+    }
+    return data;
 };
 
 // --- PORTAL ---
@@ -108,7 +116,7 @@ export const adminGetAllAffiliates = async (page = 1, status?: string) => {
     const params = new URLSearchParams({ page: String(page) });
     if (status) params.set('status', status);
     const res = await fetch(`${API_URL}/api/affiliates-admin/?${params}`, { 
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'include'
     });
     return parseAffiliateResponse(res, 'Failed', adminLogout);
@@ -116,7 +124,7 @@ export const adminGetAllAffiliates = async (page = 1, status?: string) => {
 
 export const adminGetAffiliateDetail = async (id: string) => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/${id}`, { 
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'include'
     });
     return parseAffiliateResponse(res, 'Failed', adminLogout);
@@ -125,7 +133,7 @@ export const adminGetAffiliateDetail = async (id: string) => {
 export const adminUpdateAffiliateStatus = async (id: string, status: string) => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/${id}/status`, {
         method: 'PATCH',
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status }),
         credentials: 'include'
     });
@@ -135,7 +143,7 @@ export const adminUpdateAffiliateStatus = async (id: string, status: string) => 
 export const adminUpdateCommissionStatus = async (id: string, status: string) => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/commissions/${id}/status`, {
         method: 'PATCH',
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status }),
         credentials: 'include'
     });
@@ -145,7 +153,7 @@ export const adminUpdateCommissionStatus = async (id: string, status: string) =>
 export const adminBulkUpdateCommissions = async (affiliateId: string, data: { commissionIds: string[]; status: string; method?: string; notes?: string }) => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/${affiliateId}/bulk-commissions`, {
         method: 'POST',
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(data),
         credentials: 'include'
     });
@@ -155,7 +163,7 @@ export const adminBulkUpdateCommissions = async (affiliateId: string, data: { co
 export const adminCreatePayout = async (id: string, data: { amount: number; method: string; notes?: string }) => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/${id}/payouts`, {
         method: 'POST',
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(data),
         credentials: 'include'
     });
@@ -164,7 +172,7 @@ export const adminCreatePayout = async (id: string, data: { amount: number; meth
 
 export const adminGetAllPayouts = async () => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/payouts/all`, { 
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'include'
     });
     return parseAffiliateResponse(res, 'Failed', adminLogout);
@@ -173,7 +181,7 @@ export const adminGetAllPayouts = async () => {
 export const adminMarkPayoutPaid = async (id: string, method?: string) => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/payouts/${id}`, {
         method: 'PATCH',
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: method ? JSON.stringify({ method }) : undefined,
         credentials: 'include'
     });
@@ -182,7 +190,7 @@ export const adminMarkPayoutPaid = async (id: string, method?: string) => {
 
 export const adminGetAllCreatives = async () => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/creatives/all`, { 
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'include'
     });
     return parseAffiliateResponse(res, 'Failed', adminLogout);
@@ -191,7 +199,7 @@ export const adminGetAllCreatives = async () => {
 export const adminCreateCreative = async (data: { title: string; fileUrl: string; fileType: string }) => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/creatives`, {
         method: 'POST',
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(data),
         credentials: 'include'
     });
@@ -201,7 +209,7 @@ export const adminCreateCreative = async (data: { title: string; fileUrl: string
 export const adminDeleteCreative = async (id: string) => {
     const res = await fetch(`${API_URL}/api/affiliates-admin/creatives/${id}`, {
         method: 'DELETE',
-        headers: affiliateHeaders(),
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'include'
     });
     return parseAffiliateResponse(res, 'Failed', adminLogout);

@@ -3,12 +3,14 @@ import { useNavigate, Link } from "react-router-dom";
 import { affiliateSignup } from "@/services/affiliateApi";
 import { Sparkles, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
+import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle";
 
 export default function AffiliateSignup() {
     const navigate = useNavigate();
     const [form, setForm] = useState({ name: "", email: "", password: "", paypalEmail: "", zelleInfo: "" });
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -57,9 +59,15 @@ export default function AffiliateSignup() {
                     <input type="email" placeholder="Email Address" required value={form.email}
                         onChange={e => setForm({ ...form, email: e.target.value })}
                         className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
-                    <input type="password" placeholder="Password (min 8 chars)" required value={form.password}
-                        onChange={e => setForm({ ...form, password: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+                    <div className="relative">
+                        <input type={showPassword ? "text" : "password"} placeholder="Password (min 8 chars)" required value={form.password}
+                            onChange={e => setForm({ ...form, password: e.target.value })}
+                            className="w-full rounded-xl border border-slate-200 pl-4 pr-11 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+                        <PasswordVisibilityToggle
+                            visible={showPassword}
+                            onToggle={() => setShowPassword((prev) => !prev)}
+                        />
+                    </div>
                     <div className="border-t border-slate-100 pt-4">
                         <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Payout Info</p>
                         <input type="email" placeholder="PayPal Email" required value={form.paypalEmail}

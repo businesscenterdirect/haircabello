@@ -20,6 +20,22 @@ export interface SignupResponse {
 let isLoggingOut = false;
 let isAdminLoggingOut = false;
 
+export const getMemberAuthHeaders = (extra: Record<string, string> = {}): Record<string, string> => {
+    const token = localStorage.getItem('token');
+    return {
+        ...extra,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+};
+
+export const getAdminAuthHeaders = (extra: Record<string, string> = {}): Record<string, string> => {
+    const token = localStorage.getItem('admin_token');
+    return {
+        ...extra,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+};
+
 async function parseResponseOrThrow(
     res: Response,
     fallbackMessage: string,
@@ -78,9 +94,9 @@ export async function getSessionDetails(sessionId: string): Promise<SessionDetai
 export async function updateNextOrderPreferences(data: { hairOption?: string, hairLength?: string, hairType?: string, gifts?: string[] }) {
     const res = await fetch(`${API_BASE}/api/member/next-order`, {
         method: 'PATCH',
-        headers: {
+        headers: getMemberAuthHeaders({
             'Content-Type': 'application/json',
-        },
+        }),
         body: JSON.stringify(data),
         credentials: 'include'
     });
@@ -90,6 +106,7 @@ export async function updateNextOrderPreferences(data: { hairOption?: string, ha
 export async function createBillingPortal(): Promise<{ url: string }> {
     const res = await fetch(`${API_BASE}/api/member/billing-portal`, {
         method: 'POST',
+        headers: getMemberAuthHeaders(),
         credentials: 'include'
     });
     return parseResponseOrThrow(res, 'Failed to create billing portal', logout);
@@ -97,13 +114,21 @@ export async function createBillingPortal(): Promise<{ url: string }> {
 
 // Auth
 export async function login(credentials: any) {
+    const payload = {
+        ...credentials,
+        email: String(credentials?.email || '').trim().toLowerCase(),
+    };
     const res = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials),
+        body: JSON.stringify(payload),
         credentials: 'include'
     });
-    return parseResponseOrThrow(res, 'Login failed');
+    const data = await parseResponseOrThrow(res, 'Login failed');
+    if (data?.token) {
+        localStorage.setItem('token', data.token);
+    }
+    return data;
 }
 
 let cachedProfilePromise: Promise<any> | null = null;
@@ -121,6 +146,7 @@ export async function getMyProfile(force = false) {
     cachedProfilePromise = (async () => {
         try {
             const res = await fetch(`${API_BASE}/api/member/me`, {
+                headers: getMemberAuthHeaders(),
                 credentials: 'include'
             });
             const data = await parseResponseOrThrow(res, 'Failed to fetch profile', logout);
@@ -167,6 +193,7 @@ export async function adminLogout() {
 export async function memberCancelSelf() {
     const res = await fetch(`${API_BASE}/api/member/cancel`, {
         method: 'POST',
+        headers: getMemberAuthHeaders(),
         credentials: 'include'
     });
     return parseResponseOrThrow(res, 'Failed to cancel subscription', logout);
@@ -175,9 +202,9 @@ export async function memberCancelSelf() {
 export const changePassword = async (newPassword: string): Promise<{ message: string }> => {
     const response = await fetch(`${API_BASE}/api/auth/update-password`, {
         method: 'POST',
-        headers: {
+        headers: getMemberAuthHeaders({
             'Content-Type': 'application/json',
-        },
+        }),
         body: JSON.stringify({ newPassword }),
         credentials: 'include'
     });
@@ -187,18 +214,27 @@ export const changePassword = async (newPassword: string): Promise<{ message: st
 
 // Admin
 export async function adminLogin(credentials: any) {
+    const payload = {
+        ...credentials,
+        email: String(credentials?.email || '').trim().toLowerCase(),
+    };
     const res = await fetch(`${API_BASE}/api/admin/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials),
+        body: JSON.stringify(payload),
         credentials: 'include'
     });
-    return parseResponseOrThrow(res, 'Admin login failed');
+    const data = await parseResponseOrThrow(res, 'Admin login failed');
+    if (data?.token) {
+        localStorage.setItem('admin_token', data.token);
+    }
+    return data;
 }
 
 export async function getAdminMe() {
     const res = await fetch(`${API_BASE}/api/admin/me`, {
         cache: 'no-store',
+        headers: getAdminAuthHeaders(),
         credentials: 'include'
     });
     return parseResponseOrThrow(res, 'Authentication required', adminLogout);
@@ -206,6 +242,7 @@ export async function getAdminMe() {
 
 export async function getDashboardStats() {
     const res = await fetch(`${API_BASE}/api/admin/ph3/dashboard`, {
+        headers: getAdminAuthHeaders(),
         credentials: 'include'
     });
     return parseResponseOrThrow(res, 'Failed to fetch dashboard stats', adminLogout);
@@ -213,6 +250,7 @@ export async function getDashboardStats() {
 
 export async function getMembers() {
     const res = await fetch(`${API_BASE}/api/members`, {
+        headers: getAdminAuthHeaders(),
         credentials: 'include'
     });
     return parseResponseOrThrow(res, 'Failed to fetch members', adminLogout);
@@ -220,6 +258,7 @@ export async function getMembers() {
 
 export async function getMemberById(id: string) {
     const res = await fetch(`${API_BASE}/api/members/${id}`, {
+        headers: getAdminAuthHeaders(),
         credentials: 'include'
     });
     return parseResponseOrThrow(res, 'Failed to fetch member', adminLogout);
@@ -228,9 +267,9 @@ export async function getMemberById(id: string) {
 export async function updateMember(id: string, data: any) {
     const res = await fetch(`${API_BASE}/api/members/${id}`, {
         method: 'PATCH',
-        headers: {
+        headers: getAdminAuthHeaders({
             'Content-Type': 'application/json',
-        },
+        }),
         body: JSON.stringify(data),
         credentials: 'include'
     });
@@ -240,6 +279,7 @@ export async function updateMember(id: string, data: any) {
 export async function cancelSubscription(id: string) {
     const res = await fetch(`${API_BASE}/api/members/${id}/cancel`, {
         method: 'POST',
+        headers: getAdminAuthHeaders(),
         credentials: 'include'
     });
     return parseResponseOrThrow(res, 'Failed to cancel subscription', adminLogout);
@@ -248,9 +288,9 @@ export async function cancelSubscription(id: string) {
 export async function addMemberNote(id: string, data: { note: string }) {
     const res = await fetch(`${API_BASE}/api/members/${id}/note`, {
         method: 'POST',
-        headers: {
+        headers: getAdminAuthHeaders({
             'Content-Type': 'application/json',
-        },
+        }),
         body: JSON.stringify(data),
         credentials: 'include'
     });

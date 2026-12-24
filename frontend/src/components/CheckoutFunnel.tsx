@@ -8,6 +8,7 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/use-toast';
 import { ArrowRight, ArrowLeft, Package, Scissors, Gift, User, CreditCard, Sparkles } from 'lucide-react';
 import { startSignup, SignupPayload } from '@/services/api';
+import { PasswordVisibilityToggle } from '@/components/PasswordVisibilityToggle';
 import {
     GIFT_OPTIONS,
     HAIR_VARIANTS,
@@ -25,6 +26,7 @@ const CheckoutFunnel = () => {
     const { toast } = useToast();
     const [step, setStep] = useState(0);
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const [formData, setFormData] = useState<SignupPayload>({
         fullName: '',
@@ -145,7 +147,7 @@ const CheckoutFunnel = () => {
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="email">Email Address</Label>
-                            <Input id="email" type="email" value={formData.email} onChange={e => updateFormData({ email: e.target.value })} placeholder="jane@example.com" />
+                            <Input id="email" type="email" autoCapitalize="none" autoCorrect="off" autoComplete="email" spellCheck={false} value={formData.email} onChange={e => updateFormData({ email: e.target.value })} placeholder="jane@example.com" />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="phone">Phone Number</Label>
@@ -153,7 +155,20 @@ const CheckoutFunnel = () => {
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="password">Password</Label>
-                            <Input id="password" type="password" value={formData.password} onChange={e => updateFormData({ password: e.target.value })} placeholder="Min 8 characters" />
+                            <div className="relative">
+                                <Input
+                                    id="password"
+                                    type={showPassword ? "text" : "password"}
+                                    value={formData.password}
+                                    onChange={e => updateFormData({ password: e.target.value })}
+                                    placeholder="Min 8 characters"
+                                    className="pr-10"
+                                />
+                                <PasswordVisibilityToggle
+                                    visible={showPassword}
+                                    onToggle={() => setShowPassword(prev => !prev)}
+                                />
+                            </div>
                         </div>
                     </CardContent>
                     <CardFooter>

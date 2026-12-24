@@ -3,10 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { changePassword } from "@/services/api";
 import { Sparkles, Lock, ArrowRight, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle";
 
 const ChangePassword = () => {
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -67,26 +70,38 @@ const ChangePassword = () => {
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="space-y-2">
                             <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">New Password</label>
-                            <input
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                className="w-full h-14 px-4 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all font-bold"
-                                placeholder="Min 8 characters"
-                                required
-                            />
+                            <div className="relative">
+                                <input
+                                    type={showPassword ? "text" : "password"}
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    className="w-full h-14 pl-4 pr-11 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all font-bold"
+                                    placeholder="Min 8 characters"
+                                    required
+                                />
+                                <PasswordVisibilityToggle
+                                    visible={showPassword}
+                                    onToggle={() => setShowPassword((prev) => !prev)}
+                                />
+                            </div>
                         </div>
 
                         <div className="space-y-2">
                             <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">Confirm Password</label>
-                            <input
-                                type="password"
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                className="w-full h-14 px-4 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all font-bold"
-                                placeholder="Repeat password"
-                                required
-                            />
+                            <div className="relative">
+                                <input
+                                    type={showConfirmPassword ? "text" : "password"}
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                    className="w-full h-14 pl-4 pr-11 bg-slate-50 border border-slate-100 rounded-2xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition-all font-bold"
+                                    placeholder="Repeat password"
+                                    required
+                                />
+                                <PasswordVisibilityToggle
+                                    visible={showConfirmPassword}
+                                    onToggle={() => setShowConfirmPassword((prev) => !prev)}
+                                />
+                            </div>
                         </div>
 
                         <ul className="space-y-2 py-2">

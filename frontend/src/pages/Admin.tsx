@@ -10,6 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle";
 
 interface Customer {
   fullName: string;
@@ -28,6 +29,7 @@ const DUMMY_CUSTOMERS: Customer[] = [
 const Admin = () => {
   const [authorized, setAuthorized] = useState(false);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -72,14 +74,20 @@ const Admin = () => {
 
           <form onSubmit={handleLogin} className="space-y-4 pt-2">
             <div className="space-y-2">
-              <Input
-                type="password"
-                placeholder="Enter password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="text-center text-lg tracking-widest"
-                autoFocus
-              />
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="text-center text-lg tracking-widest pr-10"
+                  autoFocus
+                />
+                <PasswordVisibilityToggle
+                  visible={showPassword}
+                  onToggle={() => setShowPassword((prev) => !prev)}
+                />
+              </div>
             </div>
             <div className="flex flex-col gap-2">
               <Button

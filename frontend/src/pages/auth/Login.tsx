@@ -3,11 +3,13 @@ import { useNavigate, Link } from "react-router-dom";
 import { login } from "@/services/api";
 import { Sparkles, Mail, Lock, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
+import { PasswordVisibilityToggle } from "@/components/PasswordVisibilityToggle";
 
 const Login = () => {
     const navigate = useNavigate();
     const [formData, setFormData] = useState({ email: "", password: "" });
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -49,6 +51,10 @@ const Login = () => {
                                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
                                 <input
                                     type="email"
+                                    autoCapitalize="none"
+                                    autoCorrect="off"
+                                    autoComplete="email"
+                                    spellCheck={false}
                                     className="w-full h-14 bg-slate-50 border border-slate-100 rounded-2xl pl-12 pr-4 text-slate-900 font-bold focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all"
                                     placeholder="your@email.com"
                                     value={formData.email}
@@ -66,12 +72,16 @@ const Login = () => {
                             <div className="relative group">
                                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
                                 <input
-                                    type="password"
-                                    className="w-full h-14 bg-slate-50 border border-slate-100 rounded-2xl pl-12 pr-4 text-slate-900 font-bold focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all"
+                                    type={showPassword ? "text" : "password"}
+                                    className="w-full h-14 bg-slate-50 border border-slate-100 rounded-2xl pl-12 pr-11 text-slate-900 font-bold focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all"
                                     placeholder="••••••••"
                                     value={formData.password}
                                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                     required
+                                />
+                                <PasswordVisibilityToggle
+                                    visible={showPassword}
+                                    onToggle={() => setShowPassword((prev) => !prev)}
                                 />
                             </div>
                         </div>

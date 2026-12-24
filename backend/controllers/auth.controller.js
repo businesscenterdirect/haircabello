@@ -2,6 +2,8 @@ import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import { getAuthCookieOptions, signAuthToken } from '../middleware/roleAuth.middleware.js';
 
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
 export const register = async (req, res) => {
     return res.status(403).json({
         error: 'Direct registration is disabled. Please sign up through subscription checkout.'
@@ -11,8 +13,13 @@ export const register = async (req, res) => {
 export const login = async (req, res) => {
     try {
         const { email, password } = req.body;
+        const normalizedEmail = normalizeEmail(email);
 
-        const user = await User.findOne({ email });
+        if (!normalizedEmail || !password) {
+            return res.status(400).json({ error: 'Email and password are required' });
+        }
+
+        const user = await User.findOne({ email: normalizedEmail });
 
         if (!user || !user.password) {
             return res.status(401).json({ error: 'Invalid email or password' });
@@ -40,13 +47,14 @@ export const login = async (req, res) => {
 
         const token = signAuthToken({ id: user._id, email: user.email, role: 'member' });
 
-        // Set cookie
+        // Set cookie (kept for desktop browsers alongside Bearer token for mobile Safari)
         res.cookie('token', token, {
             ...getAuthCookieOptions(),
             maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
         });
 
         res.json({
+            token,
             user: {
                 id: user._id,
                 email: user.email,
@@ -85,4 +93,3 @@ export const updatePassword = async (req, res) => {
 };
 
 export default { register, login, updatePassword };
-
