@@ -131,6 +131,44 @@ export async function login(credentials: any) {
     return data;
 }
 
+export async function forgotPassword(email: string): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: String(email || '').trim().toLowerCase() }),
+    });
+    return parseResponseOrThrow(res, 'Failed to send verification code');
+}
+
+export async function verifyResetOtp(email: string, otp: string): Promise<{ valid: boolean; message: string }> {
+    const res = await fetch(`${API_BASE}/api/auth/verify-reset-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            email: String(email || '').trim().toLowerCase(),
+            otp: String(otp || '').trim(),
+        }),
+    });
+    return parseResponseOrThrow(res, 'Invalid or expired verification code');
+}
+
+export async function resetPassword(payload: {
+    email: string;
+    otp: string;
+    newPassword: string;
+}): Promise<{ message: string }> {
+    const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            email: String(payload.email || '').trim().toLowerCase(),
+            otp: String(payload.otp || '').trim(),
+            newPassword: payload.newPassword,
+        }),
+    });
+    return parseResponseOrThrow(res, 'Failed to reset password');
+}
+
 let cachedProfilePromise: Promise<any> | null = null;
 let cachedProfileData: any = null;
 let profileCacheTimestamp = 0;

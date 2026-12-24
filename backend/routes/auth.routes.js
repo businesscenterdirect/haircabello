@@ -5,6 +5,9 @@ import { memberAuth, getAuthCookieOptions } from '../middleware/roleAuth.middlew
 
 router.post('/register', authController.register);
 router.post('/login', authController.login);
+router.post('/forgot-password', authController.forgotPassword);
+router.post('/verify-reset-otp', authController.verifyResetOtp);
+router.post('/reset-password', authController.resetPassword);
 router.post('/update-password', memberAuth, authController.updatePassword);
 router.post('/logout', (req, res) => {
     res.clearCookie('token', getAuthCookieOptions());

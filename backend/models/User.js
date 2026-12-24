@@ -72,6 +72,10 @@ const UserSchema = new mongoose.Schema({
     passwordResetExpires: {
         type: Date,
     },
+    passwordResetAttempts: {
+        type: Number,
+        default: 0,
+    },
     forcePasswordChange: {
         type: Boolean,
         default: false,

@@ -7,13 +7,14 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
     apiVersion: '2023-10-16',
 });
 
-const SENSITIVE_USER_FIELDS = '-password -passwordResetToken -passwordResetExpires';
+const SENSITIVE_USER_FIELDS = '-password -passwordResetToken -passwordResetExpires -passwordResetAttempts';
 
 const sanitizeUser = (user) => {
     const obj = user?.toObject ? user.toObject() : { ...user };
     delete obj.password;
     delete obj.passwordResetToken;
     delete obj.passwordResetExpires;
+    delete obj.passwordResetAttempts;
     return obj;
 };
 

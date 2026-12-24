@@ -9,6 +9,7 @@ import Cancel from "./pages/Cancel";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/auth/Login";
+import ForgotPassword from "./pages/auth/ForgotPassword";
 import AdminLogin from "./pages/admin/AdminLogin";
 import MemberDashboard from "./pages/member/Dashboard";
 import { Navigate } from "react-router-dom";
@@ -85,6 +86,7 @@ const App = () => (
           <Route path="/" element={<DomainRouter />} />
           <Route path="/bundles" element={<Index />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/success" element={<Success />} />
           <Route path="/welcome" element={<Success />} />
