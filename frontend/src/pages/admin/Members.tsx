@@ -86,6 +86,14 @@ const Members = () => {
         return { label: "Waiting", style: "bg-amber-100 text-amber-700" };
     };
 
+    const formatShippingAddress = (m: any) => {
+        if (m.shippingAddress?.street) {
+            const s = m.shippingAddress;
+            return `${s.street}, ${s.city}, ${s.state} ${s.zip}`;
+        }
+        return m.serviceAddress || "—";
+    };
+
     const filteredMembers = members.filter(m =>
         m.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         m.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -93,12 +101,12 @@ const Members = () => {
     );
 
     const exportToCSV = () => {
-        const headers = ["Full Name", "Email", "Phone", "Service Address", "Plan", "Signup Date", "Status", "Waiting Period", "Last Payment Date"];
+        const headers = ["Full Name", "Email", "Phone", "Shipping Address", "Plan", "Signup Date", "Status", "Waiting Period", "Last Payment Date"];
         const rows = filteredMembers.map(m => [
             m.fullName,
             m.email,
             m.phone,
-            `"${m.serviceAddress}"`,
+            `"${formatShippingAddress(m).replace(/"/g, '""')}"`,
             m.plan,
             new Date(m.createdAt).toLocaleDateString(),
             m.subscriptionStatus === 'active' ? 'Active' : 'Canceled',
@@ -147,7 +155,7 @@ const Members = () => {
                                     <th className="px-5 py-4 whitespace-nowrap">Member Name</th>
                                     <th className="px-5 py-4 whitespace-nowrap">Email</th>
                                     <th className="px-5 py-4 whitespace-nowrap">Phone</th>
-                                    <th className="px-5 py-4 whitespace-nowrap">Service Address</th>
+                                    <th className="px-5 py-4 whitespace-nowrap">Shipping Address</th>
                                     <th className="px-5 py-4 whitespace-nowrap">Plan</th>
                                     <th className="px-5 py-4 whitespace-nowrap">Signup Date</th>
                                     <th className="px-5 py-4 whitespace-nowrap">Status</th>
@@ -186,10 +194,10 @@ const Members = () => {
                                                 <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
                                                     {member.phone || "—"}
                                                 </td>
-                                                {/* Service Address */}
-                                                <td className="px-5 py-3.5 max-w-[200px]">
-                                                    <span className="text-slate-600 truncate block" title={member.serviceAddress}>
-                                                        {member.serviceAddress}
+                                                {/* Shipping Address */}
+                                                <td className="px-5 py-3.5 max-w-[220px]">
+                                                    <span className="text-slate-600 truncate block" title={formatShippingAddress(member)}>
+                                                        {formatShippingAddress(member)}
                                                     </span>
                                                 </td>
                                                 {/* Plan */}

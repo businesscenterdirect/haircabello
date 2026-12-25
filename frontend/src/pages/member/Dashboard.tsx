@@ -4,9 +4,13 @@ import { getMyProfile, updateNextOrderPreferences, createBillingPortal } from "@
 import {
     GIFT_LIMITS,
     GIFT_OPTIONS,
-    HAIR_VARIANTS,
+    HAIR_LENGTHS,
+    HAIR_TEXTURES,
+    HairLengthValue,
+    HairTextureKey,
     getHairOptionLabel,
     getPlanDisplayName,
+    parseHairOption,
 } from "@/lib/catalog";
 import {
     Sparkles,
@@ -266,30 +270,61 @@ const Dashboard = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Hair Option</Label>
-                                        <Select
-                                            value={nextPrefs.hairOption}
-                                            onValueChange={v => {
-                                                const matched = HAIR_VARIANTS.find(item => item.key === v);
-                                                setNextPrefs(p => ({
-                                                    ...p,
-                                                    hairOption: v,
-                                                    hairLength: matched?.hairLength || p.hairLength,
-                                                    hairType: matched?.hairType || p.hairType,
-                                                }));
-                                            }}
-                                        >
-                                            <SelectTrigger className="h-12 font-bold text-slate-700">
-                                                <SelectValue placeholder="Select hair option" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {HAIR_VARIANTS.map(v => (
-                                                    <SelectItem key={v.key} value={v.key}>{v.label}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
+                                    (() => {
+                                        const { texture: currentTexture, length: currentLength } = parseHairOption(nextPrefs.hairOption);
+                                        return (
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                <div className="space-y-2">
+                                                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Texture</Label>
+                                                    <Select
+                                                        value={currentTexture}
+                                                        onValueChange={(t: HairTextureKey) => {
+                                                            const matchedTex = HAIR_TEXTURES.find(item => item.key === t);
+                                                            setNextPrefs(p => ({
+                                                                ...p,
+                                                                hairOption: `${t}_${currentLength}`,
+                                                                hairType: matchedTex?.hairType || p.hairType,
+                                                                hairLength: currentLength,
+                                                            }));
+                                                        }}
+                                                    >
+                                                        <SelectTrigger className="h-12 font-bold text-slate-700">
+                                                            <SelectValue placeholder="Select texture" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {HAIR_TEXTURES.map(t => (
+                                                                <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Length</Label>
+                                                    <Select
+                                                        value={currentLength}
+                                                        onValueChange={(len: HairLengthValue) => {
+                                                            const matchedTex = HAIR_TEXTURES.find(item => item.key === currentTexture);
+                                                            setNextPrefs(p => ({
+                                                                ...p,
+                                                                hairOption: `${currentTexture}_${len}`,
+                                                                hairType: matchedTex?.hairType || p.hairType,
+                                                                hairLength: len,
+                                                            }));
+                                                        }}
+                                                    >
+                                                        <SelectTrigger className="h-12 font-bold text-slate-700">
+                                                            <SelectValue placeholder="Select length" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {HAIR_LENGTHS.map(len => (
+                                                                <SelectItem key={len} value={len}>{len}"</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                            </div>
+                                        );
+                                    })()
                                 )}
                                 <Button
                                     className="w-full h-12 bg-blue-600 hover:bg-blue-700 font-bold"

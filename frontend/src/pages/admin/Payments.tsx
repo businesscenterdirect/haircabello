@@ -52,10 +52,10 @@ const Payments = () => {
     );
 
     const PLAN_FALLBACK_PRICE: Record<string, number> = {
-        crown_care: 59.99,
-        lovely: 89,
-        premium: 125,
-        signature: 145,
+        crown_care: 104,
+        lovely: 139,
+        premium: 179,
+        signature: 204,
         essential: 150,
         luxury: 350,
     };

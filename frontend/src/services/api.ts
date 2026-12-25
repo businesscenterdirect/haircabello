@@ -2,6 +2,15 @@ import type { HairOptionKey, PlanKey, PurchaseType } from '@/lib/catalog';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://haircabello-production.up.railway.app';
 
+export interface AddressInfo {
+    fullName: string;
+    street: string;
+    city: string;
+    state: string;
+    zip: string;
+    phone: string;
+}
+
 export interface SignupPayload {
     fullName: string;
     email: string;
@@ -10,6 +19,8 @@ export interface SignupPayload {
     purchaseType: PurchaseType;
     hairOption: HairOptionKey;
     selectedGifts: string[];
+    shippingAddress: AddressInfo;
+    billingAddress?: Partial<AddressInfo>;
     password?: string;
 }
 
@@ -80,6 +91,7 @@ export interface SessionDetails {
     hairLength?: string;
     hairType?: string;
     selectedGifts: string[];
+    shippingAddress?: AddressInfo | null;
     nextBillingDate: string | null;
 }
 

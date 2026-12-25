@@ -1,5 +1,19 @@
 import mongoose from 'mongoose';
 
+import { HAIR_OPTION_KEYS } from '../config/catalog.js';
+
+const AddressSchema = new mongoose.Schema(
+    {
+        fullName: { type: String, trim: true },
+        street: { type: String, trim: true },
+        city: { type: String, trim: true },
+        state: { type: String, trim: true },
+        zip: { type: String, trim: true },
+        phone: { type: String, trim: true },
+    },
+    { _id: false }
+);
+
 const UserSchema = new mongoose.Schema({
     fullName: {
         type: String,
@@ -30,7 +44,7 @@ const UserSchema = new mongoose.Schema({
     },
     hairOption: {
         type: String,
-        enum: ['none', 'body_wave_24', 'curly_26', 'straight_22', 'straight_28'],
+        enum: ['none', ...HAIR_OPTION_KEYS],
     },
     hairLength: {
         type: String,
@@ -93,6 +107,12 @@ const UserSchema = new mongoose.Schema({
         hairType: String,
         gifts: [String],
         updatedAt: { type: Date, default: Date.now }
+    },
+    shippingAddress: AddressSchema,
+    billingAddress: AddressSchema,
+    confirmationEmailSent: {
+        type: Boolean,
+        default: false,
     },
     notes: [{
         type: String,
