@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { CheckCircle2, Sparkles, ArrowRight, Package, ShoppingBag, Calendar } from "lucide-react";
+import { CheckCircle2, Sparkles, ArrowRight, Package, ShoppingBag, Calendar, MapPin } from "lucide-react";
 import { getSessionDetails, SessionDetails } from "@/services/api";
 import { formatPrice, getHairOptionLabel, getPlanDisplayName } from "@/lib/catalog";
 
@@ -154,6 +154,23 @@ const Success = () => {
                                     </div>
                                 )}
                             </div>
+
+                            {details.shippingAddress?.street && (
+                                <div className="bg-slate-50/80 rounded-2xl p-6 border border-slate-100 space-y-2">
+                                    <div className="flex items-center gap-2.5">
+                                        <MapPin className="h-4 w-4 text-blue-600" />
+                                        <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest leading-none">
+                                            Shipping Address
+                                        </h3>
+                                    </div>
+                                    <div className="text-sm text-slate-700 space-y-0.5 pt-1">
+                                        <p className="font-bold text-slate-900">{details.shippingAddress.fullName}</p>
+                                        <p>{details.shippingAddress.street}</p>
+                                        <p>{details.shippingAddress.city}, {details.shippingAddress.state} {details.shippingAddress.zip}</p>
+                                        <p className="text-xs text-slate-500">{details.shippingAddress.phone}</p>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Next Billing Notice */}
                             <div className="flex items-center gap-4 p-4 rounded-xl border border-blue-100 bg-blue-50/30">

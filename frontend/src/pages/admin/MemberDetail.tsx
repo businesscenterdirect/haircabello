@@ -92,10 +92,10 @@ const MemberDetail = () => {
     if (!member) return <AdminLayout>Member not found</AdminLayout>;
 
     const PLAN_FALLBACK_PRICE: Record<string, number> = {
-        crown_care: 59.99,
-        lovely: 89,
-        premium: 125,
-        signature: 145,
+        crown_care: 104,
+        lovely: 139,
+        premium: 179,
+        signature: 204,
         essential: 150,
         luxury: 350,
     };
@@ -149,9 +149,18 @@ const MemberDetail = () => {
                                 </div>
                                 <div className="sm:col-span-2 space-y-1">
                                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                        <MapPin className="h-3 w-3" /> Service Address
+                                        <MapPin className="h-3 w-3" /> Shipping Address
                                     </p>
-                                    <p className="text-slate-900 font-medium">{member.serviceAddress}</p>
+                                    {member.shippingAddress?.street ? (
+                                        <div className="text-slate-900 font-medium space-y-0.5">
+                                            <p>{member.shippingAddress.fullName}</p>
+                                            <p>{member.shippingAddress.street}</p>
+                                            <p>{member.shippingAddress.city}, {member.shippingAddress.state} {member.shippingAddress.zip}</p>
+                                            <p className="text-xs text-slate-500">{member.shippingAddress.phone}</p>
+                                        </div>
+                                    ) : (
+                                        <p className="text-slate-900 font-medium">{member.serviceAddress || "—"}</p>
+                                    )}
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">

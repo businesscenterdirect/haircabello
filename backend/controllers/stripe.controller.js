@@ -1,9 +1,40 @@
 import Stripe from 'stripe';
 import User from '../models/User.js';
+import { sendOrderConfirmationEmail } from '../services/email.service.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
     apiVersion: '2023-10-16',
 });
+
+/**
+ * Atomically claims confirmationEmailSent and dispatches the order confirmation email once.
+ */
+async function sendOrderConfirmationOnce(user) {
+    if (!user?._id) return;
+    const claimed = await User.findOneAndUpdate(
+        { _id: user._id, confirmationEmailSent: { $ne: true } },
+        { $set: { confirmationEmailSent: true } },
+        { new: true }
+    );
+    if (!claimed) return;
+
+    try {
+        await sendOrderConfirmationEmail(claimed.email, {
+            name: claimed.fullName,
+            plan: claimed.plan,
+            purchaseType: claimed.purchaseType,
+            price: claimed.planPrice,
+            hairOption: claimed.hairOption,
+            hairLength: claimed.hairLength,
+            hairType: claimed.hairType,
+            gifts: claimed.selectedGifts,
+            shippingAddress: claimed.shippingAddress,
+        });
+    } catch (err) {
+        console.error('Order confirmation email failed:', err.message);
+        await User.findByIdAndUpdate(claimed._id, { $set: { confirmationEmailSent: false } });
+    }
+}
 
 export const handleWebhook = async (req, res) => {
 
@@ -96,6 +127,8 @@ export const handleWebhook = async (req, res) => {
             await user.save();
             console.log("User successfully activated and saved:", user.email);
             console.log("Saved User Next Billing Date:", user.nextBillingDate);
+
+            await sendOrderConfirmationOnce(user);
 
         } catch (error) {
             console.error("ERROR during checkout.session.completed processing:", error);
@@ -214,6 +247,7 @@ export const getSessionDetails = async (req, res) => {
 
                 await user.save();
                 console.log(`[CORS/DEVELOPMENT] Inline activation successful for ${user.email}`);
+                await sendOrderConfirmationOnce(user);
             } catch (stripeErr) {
                 console.error("Failed to inline activate user from Stripe:", stripeErr);
             }
@@ -230,6 +264,7 @@ export const getSessionDetails = async (req, res) => {
             hairLength: user.hairLength,
             hairType: user.hairType,
             selectedGifts: user.selectedGifts,
+            shippingAddress: user.shippingAddress || null,
             nextBillingDate: nextBillingDate
         });
 

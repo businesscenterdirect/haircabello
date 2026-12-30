@@ -40,7 +40,7 @@ const verifyStoredOtp = async (user, rawOtp) => {
     if ((user.passwordResetAttempts || 0) >= MAX_OTP_ATTEMPTS) {
         user.passwordResetToken = undefined;
         user.passwordResetExpires = undefined;
-        await user.save();
+        await user.save({ validateModifiedOnly: true });
         return { valid: false, error: 'Too many invalid attempts. Please request a new code.' };
     }
 
@@ -53,7 +53,7 @@ const verifyStoredOtp = async (user, rawOtp) => {
             user.passwordResetToken = undefined;
             user.passwordResetExpires = undefined;
         }
-        await user.save();
+        await user.save({ validateModifiedOnly: true });
         return { valid: false, error: 'Verification code is invalid or has expired.' };
     }
 
@@ -166,7 +166,7 @@ export const forgotPassword = async (req, res) => {
         user.passwordResetToken = hashOtp(otp);
         user.passwordResetExpires = new Date(Date.now() + OTP_EXPIRY_MS);
         user.passwordResetAttempts = 0;
-        await user.save();
+        await user.save({ validateModifiedOnly: true });
 
         try {
             await sendPasswordResetOtpEmail(user.email, {
@@ -179,7 +179,7 @@ export const forgotPassword = async (req, res) => {
             user.passwordResetToken = undefined;
             user.passwordResetExpires = undefined;
             user.passwordResetAttempts = 0;
-            await user.save();
+            await user.save({ validateModifiedOnly: true });
             console.error('Forgot password email send failed:', emailErr);
             return res.status(500).json({ error: 'Unable to send reset code right now. Please try again later.' });
         }
@@ -238,7 +238,7 @@ export const resetPassword = async (req, res) => {
         user.passwordResetToken = undefined;
         user.passwordResetExpires = undefined;
         user.passwordResetAttempts = 0;
-        await user.save();
+        await user.save({ validateModifiedOnly: true });
 
         return res.json({ message: 'Password reset successfully. You can now sign in.' });
     } catch (error) {
