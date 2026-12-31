@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { CheckCircle2, Sparkles, ArrowRight, Package, ShoppingBag, Calendar, MapPin } from "lucide-react";
+import { CheckCircle2, Sparkles, ArrowRight, Package, ShoppingBag, Calendar, MapPin, Truck } from "lucide-react";
 import { getSessionDetails, SessionDetails } from "@/services/api";
-import { formatPrice, getHairOptionLabel, getPlanDisplayName } from "@/lib/catalog";
+import { formatPrice, getExpectedDeliveryInfo, getHairOptionLabel, getPlanDisplayName } from "@/lib/catalog";
 
 const Success = () => {
     const [searchParams] = useSearchParams();
@@ -172,6 +172,26 @@ const Success = () => {
                                 </div>
                             )}
 
+                            {(() => {
+                                const delivery = getExpectedDeliveryInfo(details.purchaseType, details.orderDate);
+                                return (
+                                    <div className="bg-slate-50/80 rounded-2xl p-6 border border-slate-100 space-y-2">
+                                        <div className="flex items-center gap-2.5">
+                                            <Truck className="h-4 w-4 text-blue-600" />
+                                            <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest leading-none">
+                                                Expected Delivery
+                                            </h3>
+                                        </div>
+                                        <div className="text-sm text-slate-700 space-y-1 pt-1">
+                                            <p className="font-bold text-slate-900">
+                                                {delivery.primaryLine} <span className="text-xs font-semibold text-slate-500">(2–4 weeks)</span>
+                                            </p>
+                                            <p className="text-xs text-slate-600 leading-relaxed">{delivery.scheduleNote}</p>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+
                             {/* Next Billing Notice */}
                             <div className="flex items-center gap-4 p-4 rounded-xl border border-blue-100 bg-blue-50/30">
                                 <Calendar className="h-6 w-6 text-blue-600" />
@@ -197,7 +217,12 @@ const Success = () => {
                                     </li>
                                     <li className="flex items-start gap-3">
                                         <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 text-[10px] font-black text-blue-600">2</div>
-                                        <p className="text-sm font-medium text-slate-600">Shipping takes 3-5 business days.</p>
+                                        <p className="text-sm font-medium text-slate-600">
+                                            {(() => {
+                                                const delivery = getExpectedDeliveryInfo(details.purchaseType, details.orderDate);
+                                                return `${delivery.primaryLine} (2–4 weeks). ${delivery.scheduleNote}`;
+                                            })()}
+                                        </p>
                                     </li>
                                     <li className="flex items-start gap-3">
                                         <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 text-[10px] font-black text-blue-600">3</div>

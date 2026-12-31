@@ -153,12 +153,41 @@ const formatPlanLabel = (plan) => {
 };
 
 /**
+ * Formats the expected 2–4 week (14–28 day) delivery window for confirmation emails.
+ */
+export const formatExpectedDelivery = ({ purchaseType = 'monthly', orderDate } = {}) => {
+    const parsed = orderDate ? new Date(orderDate) : new Date();
+    const baseDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+
+    const start = new Date(baseDate);
+    start.setDate(start.getDate() + 14);
+    const end = new Date(baseDate);
+    end.setDate(end.getDate() + 28);
+
+    const formatShortDate = (d) =>
+        d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    const rangeText = `${formatShortDate(start)} – ${formatShortDate(end)}`;
+    const isOneTime = purchaseType === 'one_time';
+
+    return {
+        rangeText,
+        primaryLine: isOneTime
+            ? `Estimated delivery: ${rangeText} (2–4 weeks)`
+            : `First box arrives: ${rangeText} (2–4 weeks)`,
+        scheduleNote: isOneTime
+            ? 'Arrives in 2–4 weeks. Tracking is emailed with every shipment.'
+            : 'Then every month, right on schedule. Tracking is emailed with every shipment.',
+    };
+};
+
+/**
  * Sends an order confirmation email (including shipping address) after successful Stripe checkout.
  * Prefers SendGrid if configured, falls back to Resend, or logs in non-production when neither is configured.
  */
 export const sendOrderConfirmationEmail = async (
     to,
-    { name, plan, purchaseType, price, hairOption, hairLength, hairType, gifts, shippingAddress }
+    { name, plan, purchaseType, price, hairOption, hairLength, hairType, gifts, shippingAddress, orderDate }
 ) => {
     const isProduction = process.env.NODE_ENV === 'production';
     const isOneTime = purchaseType === 'one_time';
@@ -166,6 +195,7 @@ export const sendOrderConfirmationEmail = async (
     const hairLabel = formatHairDescription({ hairOption, hairLength, hairType });
     const priceLabel = typeof price === 'number' ? `$${price.toFixed(2).replace(/\.00$/, '')}` : `$${price || 0}`;
     const portalBase = process.env.FRONTEND_MEMBER_URL || 'https://members.haircabello.com';
+    const delivery = formatExpectedDelivery({ purchaseType, orderDate });
 
     const giftsHtml = gifts?.length > 0
         ? `<p style="margin: 6px 0;"><strong>Selected Crownings:</strong> ${gifts.join(', ')}</p>`
@@ -183,11 +213,21 @@ export const sendOrderConfirmationEmail = async (
         `
         : '';
 
+    const expectedDeliveryHtml = `
+        <div style="background-color: #f8fafc; padding: 20px; border-radius: 12px; margin: 20px 0; border: 1px solid #e2e8f0;">
+            <h3 style="margin-top: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b;">Expected Delivery</h3>
+            <p style="margin: 4px 0; color: #0f172a; font-weight: 600;">${delivery.primaryLine}</p>
+            <p style="margin: 4px 0; color: #475569; font-size: 14px;">${delivery.scheduleNote}</p>
+        </div>
+    `;
+
     const shippingText = shippingAddress?.street
         ? `\nShipping Address:\n${shippingAddress.fullName || name}\n${shippingAddress.street}\n${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.zip}\nPhone: ${shippingAddress.phone}\n`
         : '';
 
-    const text = `Hi ${name},\n\nThank you for your HairCabello order!\n\nOrder Summary:\n- Package: ${planLabel}\n- Billing: ${isOneTime ? 'One-Time Purchase' : 'Monthly Subscription'}\n- Total: ${priceLabel}${isOneTime ? '' : '/month'}\n- Hair Selection: ${hairLabel}${gifts?.length ? `\n- Selected Crownings: ${gifts.join(', ')}` : ''}${shippingText}\nAccess your Member Portal: ${portalBase}/login\n`;
+    const expectedDeliveryText = `\nExpected Delivery:\n${delivery.primaryLine}\n${delivery.scheduleNote}\n`;
+
+    const text = `Hi ${name},\n\nThank you for your HairCabello order!\n\nOrder Summary:\n- Package: ${planLabel}\n- Billing: ${isOneTime ? 'One-Time Purchase' : 'Monthly Subscription'}\n- Total: ${priceLabel}${isOneTime ? '' : '/month'}\n- Hair Selection: ${hairLabel}${gifts?.length ? `\n- Selected Crownings: ${gifts.join(', ')}` : ''}${shippingText}${expectedDeliveryText}\nAccess your Member Portal: ${portalBase}/login\n`;
 
     const html = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #334155;">
@@ -208,6 +248,8 @@ export const sendOrderConfirmationEmail = async (
                 </div>
 
                 ${shippingHtml}
+
+                ${expectedDeliveryHtml}
 
                 <div style="text-align: center; margin-top: 32px;">
                     <a href="${portalBase}/login" style="background-color: #0f172a; color: #ffffff; padding: 14px 28px; border-radius: 12px; text-decoration: none; font-weight: bold; font-size: 14px; display: inline-block;">

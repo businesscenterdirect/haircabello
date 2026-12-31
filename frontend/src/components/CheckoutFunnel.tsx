@@ -18,6 +18,7 @@ import {
     HairTextureKey,
     PACKAGES,
     formatPrice,
+    getExpectedDeliveryInfo,
     getHairOptionLabel,
     getPackageById,
     getTextureStartingPrice,
@@ -649,6 +650,16 @@ const CheckoutFunnel = () => {
                                 </p>
                                 <p className="text-xs text-slate-500">{formData.shippingAddress.phone}</p>
                             </div>
+                            {(() => {
+                                const delivery = getExpectedDeliveryInfo(formData.purchaseType);
+                                return (
+                                    <div className="p-5 space-y-1">
+                                        <span className="text-sm font-medium text-slate-500 uppercase tracking-tighter block">Expected Delivery</span>
+                                        <p className="text-sm font-bold text-slate-900">{delivery.primaryLine}</p>
+                                        <p className="text-xs text-slate-600 leading-relaxed">{delivery.scheduleNote}</p>
+                                    </div>
+                                );
+                            })()}
                             <div className="p-6 bg-blue-50/30 flex justify-between items-center">
                                 <div>
                                     <span className="font-bold text-slate-900 block">

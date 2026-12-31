@@ -212,3 +212,47 @@ export function getTextureStartingPrice(
 export function formatPrice(amount: number): string {
     return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
 }
+
+export interface ExpectedDeliveryInfo {
+    rangeText: string;
+    primaryLine: string;
+    timelineLine: string;
+    scheduleNote: string;
+}
+
+/**
+ * Computes the expected 2–4 week (14–28 day) delivery window from an order date.
+ */
+export function getExpectedDeliveryInfo(
+    purchaseType: PurchaseType = 'monthly',
+    orderDate?: string | Date | null
+): ExpectedDeliveryInfo {
+    const parsed = orderDate ? new Date(orderDate) : new Date();
+    const baseDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+
+    const start = new Date(baseDate);
+    start.setDate(start.getDate() + 14);
+    const end = new Date(baseDate);
+    end.setDate(end.getDate() + 28);
+
+    const formatShortDate = (d: Date) =>
+        d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    const rangeText = `${formatShortDate(start)} – ${formatShortDate(end)}`;
+
+    if (purchaseType === 'one_time') {
+        return {
+            rangeText,
+            primaryLine: `Estimated delivery: ${rangeText}`,
+            timelineLine: `2–4 weeks (${rangeText})`,
+            scheduleNote: 'Arrives in 2–4 weeks. Tracking is emailed with every shipment.',
+        };
+    }
+
+    return {
+        rangeText,
+        primaryLine: `First box arrives: ${rangeText}`,
+        timelineLine: `2–4 weeks (${rangeText})`,
+        scheduleNote: 'Then every month, right on schedule. Tracking is emailed with every shipment.',
+    };
+}

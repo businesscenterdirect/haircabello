@@ -29,6 +29,7 @@ async function sendOrderConfirmationOnce(user) {
             hairType: claimed.hairType,
             gifts: claimed.selectedGifts,
             shippingAddress: claimed.shippingAddress,
+            orderDate: claimed.activatedAt || claimed.lastPaymentDate || new Date(),
         });
     } catch (err) {
         console.error('Order confirmation email failed:', err.message);
@@ -265,7 +266,8 @@ export const getSessionDetails = async (req, res) => {
             hairType: user.hairType,
             selectedGifts: user.selectedGifts,
             shippingAddress: user.shippingAddress || null,
-            nextBillingDate: nextBillingDate
+            nextBillingDate: nextBillingDate,
+            orderDate: user.activatedAt || user.lastPaymentDate || null
         });
 
     } catch (error) {

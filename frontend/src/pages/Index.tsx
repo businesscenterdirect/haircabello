@@ -51,7 +51,7 @@ const Index = () => {
                 <ShieldCheck className="h-5 w-5 text-green-500 mt-0.5" />
                 <div>
                   <h4 className="font-bold text-slate-900 text-sm">Flexible Billing</h4>
-                  <p className="text-xs text-slate-400 font-medium">Pause or cancel anytime easily.</p>
+                  <p className="text-xs text-slate-400 font-medium">Cancel Anytime</p>
                 </div>
               </div>
             </div>

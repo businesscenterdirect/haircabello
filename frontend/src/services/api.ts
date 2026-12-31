@@ -93,6 +93,7 @@ export interface SessionDetails {
     selectedGifts: string[];
     shippingAddress?: AddressInfo | null;
     nextBillingDate: string | null;
+    orderDate?: string | null;
 }
 
 export async function getSessionDetails(sessionId: string): Promise<SessionDetails> {
